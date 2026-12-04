@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ernest Lab</title>
-<link rel="stylesheet" href="css/fonts.css?v=1.7.3">
-<link rel="stylesheet" href="css/app.css?v=1.7.3">
+<link rel="stylesheet" href="css/fonts.css?v=1.8.0">
+<link rel="stylesheet" href="css/app.css?v=1.8.0">
 </head>
 <body>
 <header>
@@ -123,7 +123,9 @@
       <button class="btn" id="btnCube">Export look as .cube</button>
       <input type="file" id="lutIn" accept=".cube,.CUBE,text/plain" hidden>
     </div>
-    <div class="note" id="lutNote">No external LUT loaded. The exported .cube holds the colour part of the look (exposure, balance, channel mixer, curve, colour, split tone, hue curves, loaded LUT) as a 33-point LUT for Rec.709/sRGB display-referred images. In an ACES pipeline, apply it after the output transform. Grain, halation, aberration, softness and vignette are spatial and stay in Ernest Lab.</div>
+    <div class="row"><select id="cubeIn" aria-label="What the exported .cube takes as input" title="What the exported .cube takes as input: display values (after an output transform) or scene light in a log encoding (before it, doing that job itself)"></select></div>
+    <div class="note" id="lutNote">No external LUT loaded.</div>
+    <div class="note" id="cubeNote"></div>
   </div>
 </aside>
 <nav id="tabs" role="tablist" aria-label="Controls">
@@ -248,7 +250,7 @@
     <ul>
       <li>JPEG or PNG at full resolution, at the cropped size when a format is set. The hint under Format shows which platforms won't crop it further.</li>
       <li><b>Share…</b> and <b>Copy image</b> appear where your browser supports them (on phones, Share lists Instagram, WhatsApp…).</li>
-      <li><b>Export look as .cube</b> takes the colour part of the look to Resolve or Nuke (in ACES, apply it after the output transform).</li>
+      <li><b>Export look as .cube</b> takes the colour part of the look to Resolve, Nuke or Unreal. Pick what it takes as input: <b>Display</b> goes after an output transform (a Rec.709 timeline, after the ACES output); a log input (<b>ACEScct</b>, <b>LogC3 / LogC4</b>, <b>Cineon</b>, <b>Ernest Lab log2</b> for Unreal) takes scene light and goes where the output transform would be, so the film curve sees the real highlights.</li>
     </ul>
 
     <h3>6 · Install as an app &amp; privacy</h3>
@@ -306,29 +308,29 @@
   </div>
 </div>
 
-<script src="js/00-config.js?v=1.7.3"></script>
-<script src="js/01-development.js?v=1.7.3"></script>
-<script src="js/02-profiles.js?v=1.7.3"></script>
-<script src="js/03-measured.js?v=1.7.3"></script>
-<script src="js/03-stocks.js?v=1.7.3"></script>
-<script src="js/03-params.js?v=1.7.3"></script>
-<script src="js/04-panel.js?v=1.7.3"></script>
-<script src="js/04-colour.js?v=1.7.3"></script>
-<script src="js/05-gl.js?v=1.7.3"></script>
-<script src="js/06-images.js?v=1.7.3"></script>
-<script src="js/07-raw.js?v=1.7.3"></script>
-<script src="js/07-exr.js?v=1.7.3"></script>
-<script src="js/07-dpx.js?v=1.7.3"></script>
-<script src="js/08-output.js?v=1.7.3"></script>
-<script src="js/08-formats.js?v=1.7.3"></script>
-<script src="js/09-view.js?v=1.7.3"></script>
-<script src="js/10-boot.js?v=1.7.3"></script>
-<script src="js/11-curve-editor.js?v=1.7.3"></script>
-<script src="js/12-video.js?v=1.7.3"></script>
-<script src="js/12-vdec.js?v=1.7.3"></script>
-<script src="js/12-seq.js?v=1.7.3"></script>
-<script src="js/13-help.js?v=1.7.3"></script>
-<script src="js/14-report.js?v=1.7.3"></script>
-<script src="js/15-phone.js?v=1.7.3"></script>
+<script src="js/00-config.js?v=1.8.0"></script>
+<script src="js/01-development.js?v=1.8.0"></script>
+<script src="js/02-profiles.js?v=1.8.0"></script>
+<script src="js/03-measured.js?v=1.8.0"></script>
+<script src="js/03-stocks.js?v=1.8.0"></script>
+<script src="js/03-params.js?v=1.8.0"></script>
+<script src="js/04-panel.js?v=1.8.0"></script>
+<script src="js/04-colour.js?v=1.8.0"></script>
+<script src="js/05-gl.js?v=1.8.0"></script>
+<script src="js/06-images.js?v=1.8.0"></script>
+<script src="js/07-raw.js?v=1.8.0"></script>
+<script src="js/07-exr.js?v=1.8.0"></script>
+<script src="js/07-dpx.js?v=1.8.0"></script>
+<script src="js/08-output.js?v=1.8.0"></script>
+<script src="js/08-formats.js?v=1.8.0"></script>
+<script src="js/09-view.js?v=1.8.0"></script>
+<script src="js/10-boot.js?v=1.8.0"></script>
+<script src="js/11-curve-editor.js?v=1.8.0"></script>
+<script src="js/12-video.js?v=1.8.0"></script>
+<script src="js/12-vdec.js?v=1.8.0"></script>
+<script src="js/12-seq.js?v=1.8.0"></script>
+<script src="js/13-help.js?v=1.8.0"></script>
+<script src="js/14-report.js?v=1.8.0"></script>
+<script src="js/15-phone.js?v=1.8.0"></script>
 </body>
 </html>

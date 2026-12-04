@@ -39,3 +39,10 @@ size and strength match v0.4.1; at 1080 px wide the grain no longer fades on big
 still take index.html and work the same, over file:// or HTTP. Verified on the split: all 108 renders byte-identical
 to the single-file v0.8.0 (with the test still's caption font loaded in both: the single file drew it in a fallback
 font, which bloom then spread). `curve_change_test.py index.html` passes.
+
+**Scene-referred `.cube` export (v1.8):** the Display export is unchanged: for Neutral and Tungsten 500 every one of the
+35,937 entries is identical to v1.7.3's. The log exports agree with it where both apply (sampling the Display cube at
+sRGB(x) and a log cube at its encoding of x, greys 0.005 to 1.0 and five colours through the gamut matrices, on Tungsten
+500): log2 within 0.9 levels, Cineon 0.4, LogC3 2.9, ACEScct 4.4, LogC4 6.7 (out of 255). What is left is the
+33-point grid's interpolation: the wider a log curve's range, the coarser its grid (LogC4 the coarsest). A look that clips
+hard at white (Neutral) shows more at 1.0, where the clip falls inside a log cell.

@@ -102,7 +102,29 @@ $("lutIn").addEventListener("change", async ev=>{
     $("lutNote").textContent=`Loaded ${f.name} (${L.size}-point). It runs after the film curve and colour, blended by "External LUT". The exported .cube includes it.`; markChanged(); schedule(); toast("LUT loaded: "+f.name);
   }catch(e){ toast("That file is not a 3D .cube LUT (1D LUTs are not supported)."); }
 });
-async function buildCube(N=33){
+/* v1.8: what an exported .cube takes as input. The look is the same transform whichever is chosen; only the encoding of
+   its input changes. Display (as before) takes Rec.709/sRGB display values, so it goes after an output transform. The
+   log encodings take scene light (mid grey 0.18), so the .cube can sit before any display transform and do that job
+   itself, like a print-emulation LUT: each grid point is decoded as Ernest Lab reads that footage (curve + primaries to
+   the working space), then the look runs as on an image. Out: always Rec.709/sRGB display. Code values are full range
+   (code / 1023), as Resolve and Nuke feed a LUT. */
+const CUBE_IN={
+  display:{name:"Display · Rec.709 / sRGB", tag:"", xfer:0, cs:null,
+    note:"for display-referred images: apply it after the output transform (Rec.709 timeline, after the ACES output, a graded JPEG)"},
+  log2:{name:"Ernest Lab log2 · Unreal", tag:"log2", xfer:9, cs:null,
+    note:`scene light in Rec.709 primaries, log2 from ${STOCK_LO} to +${STOCK_HI} stops around mid grey (the stocks' shaper): for Ernest Lab for Unreal, which encodes the frame the same way`},
+  acescct:{name:"ACEScct · AP1", tag:"ACEScct", xfer:10, cs:()=>EXR_CS.acescg.c,
+    note:"ACEScct in AP1: in an ACES pipeline it goes where the output transform would, on ACEScct (Resolve: ACEScct timeline, the LUT last, output transform bypassed)"},
+  logc3:{name:"ARRI LogC3 · AWG3 (EI 800)", tag:"LogC3", xfer:6, cs:()=>VCS_LOGS().logc3.c,
+    note:"ALEXA footage in LogC3 / Wide Gamut 3 (EI 800): in place of ARRI's LogC-to-Rec.709 LUT"},
+  logc4:{name:"ARRI LogC4 · AWG4", tag:"LogC4", xfer:7, cs:()=>VCS_LOGS().logc4.c,
+    note:"ALEXA 35 footage in LogC4 / Wide Gamut 4: in place of ARRI's LogC4-to-Rec.709 LUT"},
+  cineon:{name:"Cineon log · Rec.709 primaries", tag:"Cineon", xfer:8, cs:null,
+    note:"Cineon printing density (black 95, white 685): film scans and log DPX plates"},
+};
+function cubeInKey(){ const v=$("cubeIn")&&$("cubeIn").value; return CUBE_IN[v]?v:"display"; }
+async function buildCube(N=33, inKey="display"){
+  const X=CUBE_IN[inKey]||CUBE_IN.display;
   const data=new Float32Array(N*N*N*4);
   for(let b=0;b<N;b++) for(let g=0;g<N;g++) for(let r=0;r<N;r++){ const x=r+b*N, y=g; const i=(y*N*N+x)*4; data[i]=r/(N-1); data[i+1]=g/(N-1); data[i+2]=b/(N-1); data[i+3]=1; }
   const W=N*N, H=N;
@@ -111,19 +133,31 @@ async function buildCube(N=33){
   const out=mkTex(W,H,ifmt,gl.RGBA,hasFloat?gl.FLOAT:gl.UNSIGNED_BYTE,null,gl.NEAREST);
   const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,out,0);
   gl.viewport(0,0,W,H); gl.useProgram(P.grade.p); const u=P.grade.u;
-  bindTex(0,src); gl.uniform1i(u.uSrc,0); gl.uniform1i(u.uInXfer,0); setGradeUniforms(u,effective());
+  bindTex(0,src); gl.uniform1i(u.uSrc,0); setGradeUniforms(u,effective());
+  gl.uniform1i(u.uInXfer,X.xfer); gl.uniformMatrix3fv(u.uInMat,true,X.cs?csToRec709(X.cs()):IDENT3);   /* after the scene uniforms: development stays at its defaults (the look only) */
   gl.drawArrays(gl.TRIANGLES,0,3);
   let px; if (hasFloat){ px=new Float32Array(W*H*4); gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,px); } else { const b=new Uint8Array(W*H*4); gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,b); px=Float32Array.from(b,v=>v/255); }
   gl.deleteFramebuffer(fb); gl.deleteTexture(src); gl.deleteTexture(out);
-  let s=`TITLE "Ernest Lab - ${presetName.replace(/"/g,"")}"\n# Display-referred Rec.709/sRGB in and out. Colour only: no grain, halation or lens effects.\nLUT_3D_SIZE ${N}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n`;
+  let s=`TITLE "Ernest Lab - ${presetName.replace(/"/g,"")}"\n`
+    + (X.xfer===0 ? `# Display-referred Rec.709/sRGB in and out. Colour only: no grain, halation or lens effects.\n`
+                  : `# In: ${X.name}, scene-referred, full-range code values. Out: Rec.709/sRGB display. Colour only: no grain, halation or lens effects.\n`)
+    + `# ErnestLab-input: ${inKey}\n# ErnestLab-version: ${APP_VERSION}\nLUT_3D_SIZE ${N}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n`;
   for(let b=0;b<N;b++) for(let g=0;g<N;g++) for(let r=0;r<N;r++){ const i=(g*W+(r+b*N))*4; s+=`${px[i].toFixed(6)} ${px[i+1].toFixed(6)} ${px[i+2].toFixed(6)}\n`; }
   schedule(); return s;
 }
 $("btnCube").addEventListener("click", async()=>{
-  const txt=await buildCube(33); const name=`ErnestLab_${slug(presetName)}`;
-  const zip=makeZip([{name:name+".cube",data:new TextEncoder().encode(txt)},{name:"look.json",data:new TextEncoder().encode(JSON.stringify(lookJSON(),null,2))}]);
+  const k=cubeInKey(), X=CUBE_IN[k], txt=await buildCube(33,k), name=`ErnestLab_${slug(presetName)}${X.tag?"_"+X.tag:""}`;
+  const lj=Object.assign(lookJSON(),{cubeInput:k});   /* v1.8: which input the .cube in this zip expects */
+  const zip=makeZip([{name:name+".cube",data:new TextEncoder().encode(txt)},{name:"look.json",data:new TextEncoder().encode(JSON.stringify(lj,null,2))}]);
   await offer(name+"_cube.zip", zip);
 });
+/* v1.8 the .cube's input: the choice is remembered in this browser */
+(function cubeInUI(){ const sel=$("cubeIn"); if (!sel) return;
+  for (const [k,v] of Object.entries(CUBE_IN)){ const o=document.createElement("option"); o.value=k; o.textContent="For: "+v.name; sel.appendChild(o); }
+  try{ const v=localStorage.getItem("filmlab.cubeIn"); if (v&&CUBE_IN[v]) sel.value=v; }catch(e){}
+  const note=()=>{ $("cubeNote").textContent=`The exported .cube holds the colour part of the look (exposure, balance, channel mixer, curve or stock, colour, hue curves, loaded LUT) as a 33-point LUT. Its input: ${CUBE_IN[cubeInKey()].note}. Grain, halation, aberration, softness and vignette are spatial and stay in Ernest Lab.`; };
+  sel.addEventListener("change",()=>{ try{ localStorage.setItem("filmlab.cubeIn",sel.value); }catch(e){} note(); });
+  note(); })();
 
 /* ---------------- Looks / JSON ---------------- */
 /* look.json format: 1 = v0.1 (no "format" field), 2 = v0.2 (scene-linear working space),

@@ -89,6 +89,10 @@ vec3 xferToLin(vec3 c){
   if (uInXfer==8){ /* Cineon printing density (Kodak: black 95, white 685, 0.002 D per code, film gamma 0.6), as Nuke */
     float bo=pow(10.0,(95.0-685.0)*0.002/0.6);
     return (pow(vec3(10.0),(c*1023.0-685.0)*0.002/0.6)-bo)/(1.0-bo); }
+  if (uInXfer==9){ /* v1.8 Ernest Lab log2: the stocks' shaper, ${STOCK_LO}..+${STOCK_HI} stops around mid grey (input of a log2 .cube export) */
+    return 0.18*exp2(c*${(STOCK_HI-STOCK_LO).toFixed(1)}+(${STOCK_LO.toFixed(1)})); }
+  if (uInXfer==10){ /* v1.8 ACEScct (Academy S-2016-001) */
+    return mix((c-0.0729055341958355)/10.5402377416545, exp2(c*17.52-9.72), step(vec3(0.155251141552511),c)); }
   return c; }
 vec3 inputTransform(vec3 c){ return develop(uInXfer==1 ? uInMat*c : uInXfer>=2 ? uInMat*xferToLin(c) : srgbToLin(c)); }
 vec3 sceneLinear(vec3 l){

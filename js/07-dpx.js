@@ -50,6 +50,8 @@ function codeToLin(c,x){
     case 6: return c>5.367655*0.010591+0.092809?(Math.pow(10,(c-0.385537)/0.247190)-0.052272)/5.555556:(c-0.092809)/5.367655;
     case 7: { const a=(262144-16)/117.45,b=(1023-95)/1023,cc=95/1023; return c>=0?(Math.pow(2,14*(c-cc)/b+6)-64)/a:c*(7*Math.LN2*Math.pow(2,7-14*cc/b))/(a*b)+(Math.pow(2,14*(-cc/b)+6)-64)/a; }
     case 8: { const bo=Math.pow(10,(95-685)*0.002/0.6); return (Math.pow(10,(c*1023-685)*0.002/0.6)-bo)/(1-bo); }
+    case 9: return 0.18*Math.pow(2,c*(STOCK_HI-STOCK_LO)+STOCK_LO);   /* v1.8 Ernest Lab log2 */
+    case 10: return c>0.155251141552511?Math.pow(2,c*17.52-9.72):(c-0.0729055341958355)/10.5402377416545;   /* v1.8 ACEScct */
     default: return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);
   }
 }

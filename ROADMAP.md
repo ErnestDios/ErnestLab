@@ -75,6 +75,12 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v1.8 Scene-referred `.cube` export
+- [x] Choose the exported `.cube`'s input: Display (as before) or scene light in a log encoding: ACEScct, ARRI LogC3, ARRI LogC4, Cineon, Ernest Lab log2 (for Ernest Lab for Unreal). Out: Rec.709/sRGB display. The log ones go where the output transform would be, so the film curve and roll-off see real highlights
+- [x] The input is marked in the file name, a `# ErnestLab-input:` comment and `look.json` (`cubeInput`); Display exports keep their values exactly
+- [ ] External LUT slot: say what a loaded LUT takes as input (display, or a log encoding) so it lands in the right place in the chain
+- [ ] Maybe: S-Log3 and Apple Log inputs (their curves are defined on video-range codes: decide and document the range first); CLF export (shaper + 3D LUT with its colour spaces written in)
+
 ## Release prep (open source)
 - [x] Name: renamed to **Ernest Lab** (an Ernest Studios app) after "Film Lab", Revela, Emulsio, Darkroom etc. turned out taken in the photo-app space; repo renamed to ErnestLab
 - [x] Rename presets and grain stocks to own names tagged "-inspired", e.g. "Tungsten 500 (Vision3 500T-inspired)"; "ALDI pitch" look → Warm Muted; new Cold Muted preset
