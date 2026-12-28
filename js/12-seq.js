@@ -106,7 +106,7 @@ function seqUpload(it,r){
   } else { if (img) uploadSource(r); else uploadSource({W:w,H:h,data:r.data},true); srcTex._seq=it; }
   srcItem=it;
 }
-async function seqSource(it){ const r=await it.el.frame(it.el.idx); if (!r) return false; seqUpload(it,r); return true; }
+async function seqSource(it,stale){ const r=await it.el.frame(it.el.idx); if (!r || (stale&&stale())) return false; seqUpload(it,r); return true; }
 function seqRefresh(it){ it.el.frame(it.el.idx).then(r=>{ if (r && vidCur===it){ seqUpload(it,r); render(); } }); }
 
 /* MP4 export: every frame, in order, rendered at full resolution */
@@ -126,7 +126,7 @@ async function exportSeq(it){
     for (let i=0;i<n;i++){
       if (cancelled) throw Object.assign(new Error("cancelled"),{name:"cancel"});
       const r=await it.el.frame(i); it.el.prefetch(i,3); it.el.idx=i;
-      seqUpload(it,r); grainFrame=i; renderClean=true; render(); renderClean=false;
+      seqUpload(it,r); grainFrame=i; renderClean=true; render(); renderClean=false; glCheck();
       let out=canvas;
       if (canvasShort()){ if (!even) even=new OffscreenCanvas(OW,OH); framePut(even); out=even; }   /* v1.6.1: the canvas got a smaller buffer (phones) */
       else if (canvas.width!==OW||canvas.height!==OH){ if (!even) even=new OffscreenCanvas(OW,OH); even.getContext("2d").drawImage(canvas,0,0); out=even; }

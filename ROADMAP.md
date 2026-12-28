@@ -75,6 +75,13 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v1.8.1 Exports you can trust ✅
+- [x] Picking another image while a RAW / EXR / DPX decodes no longer leaves the wrong picture on screen and in the export
+- [x] During Export all, frame and video exports, the strip and controls rest, so nothing changes the files being written; unreadable files are named at the end
+- [x] Exports and the `.cube` wait for the measured stock, and stop with the reason if it can't be loaded
+- [x] The offline page can't be replaced by another file of the site; real pixel sizes in the export estimate; file names never go through HTML; removed images give their memory back; the picture comes back after a graphics reset
+- [x] `tools/regression/smoke.py`
+
 ## v1.8 Scene-referred `.cube` export
 - [x] Choose the exported `.cube`'s input: Display (as before) or scene light in a log encoding: ACEScct, ARRI LogC3, ARRI LogC4, Cineon, Ernest Lab log2 (for Ernest Lab for Unreal). Out: Rec.709/sRGB display. The log ones go where the output transform would be, so the film curve and roll-off see real highlights
 - [x] The input is marked in the file name, a `# ErnestLab-input:` comment and `look.json` (`cubeInput`); Display exports keep their values exactly

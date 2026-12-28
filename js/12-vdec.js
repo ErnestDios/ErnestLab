@@ -173,10 +173,10 @@ function planeTex(name,w,h,b16,two){ const k=name; let t=yuvTex[k];
   return t; }
 let yuvBuf=null;
 /* upload one decoded sample into srcTex (RGBA16F, display orientation). Returns "yuv" (bits kept) or "rgb" (browser-converted, 8-bit). */
-async function decUpload(s0,it){
+async function decUpload(s0,it,stale){
   const s=s0.clone();   /* a seek or the next frame may close the original while this upload runs */
-  try{ return await decUploadOne(s,it); } finally{ s.close(); } }
-async function decUploadOne(s,it){
+  try{ return await decUploadOne(s,it,stale); } finally{ s.close(); } }
+async function decUploadOne(s,it,stale){
   const f=VF_FMT[s.format||""], rot=s.rotation||0, flip=!!s.flip, vr=s.visibleRect||{left:0,top:0,width:s.codedWidth,height:s.codedHeight};
   const vw=vr.width, vh=vr.height, DW=(rot===90||rot===270)?vh:vw, DH=(rot===90||rot===270)?vw:vh;
   decEnsureSrc(DW,DH);
@@ -185,6 +185,7 @@ async function decUploadOne(s,it){
       const rect={x:vr.left,y:vr.top,width:vw,height:vh};
       const n=s.allocationSize({rect}); if (!yuvBuf||yuvBuf.byteLength<n) yuvBuf=new ArrayBuffer(Math.ceil(n*1.25));
       const lay=await s.copyTo(new Uint8Array(yuvBuf,0,n),{rect});
+      if (stale && stale()) return it.path;   /* v1.8.1: another image was picked meanwhile: leave the source texture alone */
       const b16=f.b>8, bpp=b16?2:1, cw=Math.ceil(vw/f.s[0]), ch=Math.ceil(vh/f.s[1]);
       const up=(name,i,w,h,two)=>{ const t=planeTex(name,w,h,b16,two), L=lay[i], comps=two?2:1;
         bindTex(15,t.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); gl.pixelStorei(gl.UNPACK_ROW_LENGTH,L.stride/(bpp*comps));
@@ -206,6 +207,7 @@ async function decUploadOne(s,it){
       return "yuv";
     }catch(e){ console.warn("YUV upload failed, using the browser's RGB:",e); }
   }
+  if (stale && stale()) return it.path;
   /* opaque (GPU) frames or unknown formats: the browser converts to 8-bit RGB */
   const vf=s.toVideoFrame(); const ow=vf.displayWidth, oh=vf.displayHeight;
   if (!rgbTmp || rgbTmp.w!==ow || rgbTmp.h!==oh){ if (rgbTmp) gl.deleteTexture(rgbTmp.tex); rgbTmp={tex:mkTex(ow,oh,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE),w:ow,h:oh}; }
@@ -229,13 +231,13 @@ function decEnsureSrc(w,h){
   srcW=w; srcH=h; srcMip=false;
 }
 /* make a decoded clip the source (from ensureSource) */
-async function decSource(it){
+async function decSource(it,stale){
   srcItem=null; if (srcTex && !srcTex._dec){ gl.deleteTexture(srcTex); srcTex=null; }
   const s=it.el.cur; if (!s) return false;
-  it.path=await decUpload(s,it); srcItem=it; return true;
+  it.path=await decUpload(s,it,stale); if (stale&&stale()) return false; srcItem=it; return true;
 }
 /* a frame arrived while playing, or a seek landed */
 async function vidDecFrame(it){
   if (it!==vidCur || srcItem!==it || !it.el.cur) return;
-  it.path=await decUpload(it.el.cur,it); grainFrame=it.frameNo||0; render(); vidUI();
+  const gone=()=>it!==vidCur||srcItem!==it; it.path=await decUpload(it.el.cur,it,gone); if (gone()) return; grainFrame=it.frameNo||0; render(); vidUI();
 }

@@ -70,18 +70,19 @@ function vidSeeked(it){ if (it!==vidCur) return;
   if (it.dec){ it.frameNo=Math.round(it.el.currentTime*24); vidDecFrame(it).then(()=>{ if (vidPending!=null){ const t=vidPending; vidPending=null; it.el.currentTime=t; } }); return; }
   vidRefresh(); grainFrame=Math.round(it.el.currentTime*24); render(); vidUI(); if (vidPending!=null){ const t=vidPending; vidPending=null; it.el.currentTime=t; } }
 $("vTime").addEventListener("input",()=>{ const el=vidCur&&vidCur.el; if (el&&el.duration) vidSeek($("vTime").value/1000*el.duration); });
-document.addEventListener("keydown",ev=>{ if (!vidCur || ev.code!=="KeyK" || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; ev.preventDefault(); $("vPlay").click(); });
+document.addEventListener("keydown",ev=>{ if (!vidCur || exporting || ev.code!=="KeyK" || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; ev.preventDefault(); $("vPlay").click(); });
 const DL_NOTE0=$("dlNote").textContent;
 
 let vidMod=null, vidConv=null;   /* vidMod: Mediabunny, loaded on first use (js/12-vdec.js vidLib) */
 /* v1.6.1: a video frame read back at full size into the encoder's canvas (it clips to the even size, as drawImage did) */
 function framePut(oc){ const P=cleanPixels(); oc.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(P.data.buffer),P.w,P.h),0,0); }
-async function exportVideo(it){
-  await stockReady();
+const exportVideo=it=>withLock(()=>exportVideoRun(it));   /* v1.8.1: one export at a time, the rest of the page rests */
+async function exportVideoRun(it){
+  try{ await exportReady(); }catch(e){ toast(e.message,5000); return; }
   if (it.seq) return exportSeq(it);
   if (vidConv) return; const el=it.el; el.pause(); vidUI();
   const box=$("vExp"), T=$("vExpT"), bar=$("vExpBar"); box.hidden=false; T.textContent="Loading the video encoder…"; bar.style.width="0%";
-  const keepFrame=grainFrame; let n=0, even=null;
+  const keepFrame=grainFrame; let n=0, even=null, cancelled=false; vidConv={cancel(){ cancelled=true; }};   /* Cancel also works while the encoder loads */
   try{
     const mb=await vidLibFor(it.vmeta&&it.vmeta.codec);
     const c=cropRect(curDev(),srcW,srcH), OW=c.W&~1, OH=c.H&~1;   /* H.264 needs even sizes */
@@ -101,12 +102,13 @@ async function exportVideo(it){
         if (vf){ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,vf); vf.close(); }
         else { const oc=new OffscreenCanvas(srcW,srcH), ox=oc.getContext("2d"); sample.draw(ox,0,0,srcW,srcH); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,oc); }
         }
-        srcMip=false; grainFrame=n++; renderClean=true; render(); renderClean=false;
+        srcMip=false; grainFrame=n++; renderClean=true; render(); renderClean=false; glCheck();
         let out=canvas;
         if (canvasShort()){ if (!even) even=new OffscreenCanvas(OW,OH); framePut(even); out=even; }   /* v1.6.1: the canvas got a smaller buffer (phones) */
         else if (canvas.width!==OW||canvas.height!==OH){ if (!even){ even=new OffscreenCanvas(OW,OH); } even.getContext("2d").drawImage(canvas,0,0); out=even; }
         return new mb.VideoSample(out,{timestamp:sample.timestamp, duration:sample.duration});
       } } });
+    if (cancelled) throw Object.assign(new Error("cancelled"),{name:"cancel"});
     if (!vidConv.isValid){ const why=(vidConv.discardedTracks||[]).map(d=>`${d.track&&d.track.type||"track"}: ${d.reason}`).join(", "); throw new Error("This clip can't be converted here"+(why?` (${why})`:"")+". Try an H.264 MP4."); }
     const lostAudio=(vidConv.discardedTracks||[]).some(d=>d.track&&d.track.type==="audio");
     vidConv.onProgress=p=>{ bar.style.width=Math.round(p*100)+"%"; T.textContent=`Rendering video… ${Math.round(p*100)}%  ·  frame ${n}`; };

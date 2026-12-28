@@ -317,7 +317,8 @@ function compile(fs){
   for(let i=0;i<n;i++){ const inf=gl.getActiveUniform(p,i); u[inf.name.replace(/\[0\]$/,"")]=gl.getUniformLocation(p,inf.name); }
   return {p,u};
 }
-const P={scene:compile(FS_SCENE),grade:compile(FS_GRADE),bright:compile(FS_BRIGHT),copy:compile(FS_COPY),expand:compile(FS_EXPAND),blur:compile(FS_BLUR),optics:compile(FS_OPTICS),look:compile(FS_LOOK),final:compile(FS_FINAL)};
+const compileAll=()=>({scene:compile(FS_SCENE),grade:compile(FS_GRADE),bright:compile(FS_BRIGHT),copy:compile(FS_COPY),expand:compile(FS_EXPAND),blur:compile(FS_BLUR),optics:compile(FS_OPTICS),look:compile(FS_LOOK),final:compile(FS_FINAL)});
+const P=compileAll();
 gl.bindVertexArray(gl.createVertexArray());
 
 function mkTex(w,h,ifmt=IFMT,fmt=gl.RGBA,type=ITYPE,data=null,filter=gl.LINEAR){
@@ -350,7 +351,7 @@ function pass(prog,src,dst,extra){ drawTo(dst,prog,u=>{ bindTex(0,src.tex); gl.u
 function blur2(a,b,step){ pass(P.blur,a,b,u=>gl.uniform2f(u.uDir,step/a.w,0)); pass(P.blur,b,a,u=>gl.uniform2f(u.uDir,0,step/b.h)); }
 
 /* LUT texture */
-let lut=null, lutTex=null, lutSize=2;
+let lut=null, lutTex=null, lutSize=2, lutData=null;   /* lutData: kept to rebuild the texture after a graphics reset */
 function makeLutTex(size,data){
   const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D,t);
   const rgba=new Float32Array(size*size*size*4);
@@ -360,7 +361,8 @@ function makeLutTex(size,data){
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   return t;
 }
-const dummyLut=makeLutTex(2,new Float32Array([0,0,0, 1,0,0, 0,1,0, 1,1,0, 0,0,1, 1,0,1, 0,1,1, 1,1,1]));
+const makeDummyLut=()=>makeLutTex(2,new Float32Array([0,0,0, 1,0,0, 0,1,0, 1,1,0, 0,0,1, 1,0,1, 0,1,1, 1,1,1]));
+let dummyLut=makeDummyLut();
 
 function hueRGB(h){ h=((h%360)+360)%360/60; const x=1-Math.abs(h%2-1); const c=[[1,x,0],[x,1,0],[0,1,x],[0,x,1],[x,0,1],[1,0,x]][Math.floor(h)%6]; return c; }
 
@@ -421,8 +423,9 @@ function emuLights(e){ if (e.stock && STOCK_LIB[e.stock]) return [1,1,1];
   return p.map(x=>x ? Math.pow(2,-EMU_PT*x) : 1); }
 /* ---- measured stocks (v1.4): LUTs fetched when chosen (stocks/<key>.json: gzip, base64; uint16, r fastest), kept for the session ---- */
 const stockTexs={}, stockJobs={}, stockErr={};
-const dummyCurve=(()=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,2,3,0,gl.RED,gl.FLOAT,new Float32Array(6));
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST); return t; })();
+const makeDummyCurve=()=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,2,3,0,gl.RED,gl.FLOAT,new Float32Array(6));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST); return t; };
+let dummyCurve=makeDummyCurve();
 function makeCurveTex(nc,data){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,nc,3,0,gl.RED,gl.FLOAT,data);
   for (const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST); return t; }
@@ -457,6 +460,13 @@ function loadStock(key){
   })();
 }
 async function stockReady(){ const k=base.stock; if (k && STOCK_LIB[k] && !stockTexs[k]) await loadStock(k); }
+/* v1.8.1: before anything is written out. An export without the look's measured stock would silently hold another film
+   (the by-eye curve), so it stops with the reason instead; the same if the graphics were reset (a black frame). */
+class ExportError extends Error {}
+function glCheck(){ if (gl.isContextLost()) throw new ExportError("The graphics driver reset, so the export stopped. Try again in a moment."); }
+async function filmReady(){ glCheck(); const k=effective().stock; if (!k || !STOCK_LIB[k]) return;
+  if (!stockTexs[k]) await loadStock(k);
+  if (!stockTexs[k]) throw new ExportError(`${STOCK_LIB[k].label} couldn't be loaded, so nothing was exported: it would miss the film. ${location.protocol==="file:"?"Measured stocks need the app opened from a web address, not from disk.":"Check your connection and try again."}`); }
 
 
 /* ---- measured grain: datasheet granularity -> per-pixel amplitude ----
@@ -541,7 +551,7 @@ let renderSerial=0;
 /* ---- the render pipeline, the viewer (screen-sized canvas, zoom), scheduling ---- */
 let showOrig=false, split=-1, compare=false, viewChan=0;
 function render(){
-  if (!srcTex) return;
+  if (!srcTex || gl.isContextLost()) return;
   renderSerial++;
   const e=effective();
   const cr=cropRect(curDev(),srcW,srcH), outW=cr.W, outH=cr.H;
@@ -647,3 +657,20 @@ function zoomToggle(cx,cy){ if (vz>1.001){ vz=1; vcx=vcy=0.5; updZoomUI(); sched
 let renderClean=false, rafId=0;
 function schedule(){ editStamp++; if (rafId) return; rafId=requestAnimationFrame(()=>{ rafId=0; render(); }); }
 
+/* ---- v1.8.1: the browser can take the graphics away (driver reset, a phone short of memory, a long sleep) ----
+   Everything on the GPU is gone then, and the view stayed black for good. Images, looks and Development live in normal
+   memory, so once the browser gives the graphics back, all of it is built again. */
+let glLostT=0;
+canvas.addEventListener("webglcontextlost",ev=>{ ev.preventDefault(); if (rafId){ cancelAnimationFrame(rafId); rafId=0; }
+  if (vidCur){ try{ vidCur.el.pause(); vidUI(); }catch(e){} }
+  toast("The graphics driver reset. Bringing your images back…",8000); clearTimeout(glLostT);
+  glLostT=setTimeout(()=>{ if (gl.isContextLost()) toast("The graphics didn't come back. Reload the page to go on: My looks are kept, images need adding again.",30000); },8000); });
+canvas.addEventListener("webglcontextrestored",()=>{ clearTimeout(glLostT);
+  if (hasFloat) gl.getExtension("EXT_color_buffer_float");   /* extensions start off again */
+  Object.assign(P,compileAll()); gl.bindVertexArray(gl.createVertexArray()); dummyLut=makeDummyLut(); dummyCurve=makeDummyCurve();
+  T=null; TW=TH=0; PT={}; AVG=[]; finalTo=null; renderClean=false; curveCache.tex=null; curveCache.key="";
+  yuvProg=null; yuvFB=null; rgbTmp=null; for (const k in yuvTex) delete yuvTex[k];
+  for (const k in stockTexs){ delete stockTexs[k]; delete stockJobs[k]; }
+  lutTex=lutData?makeLutTex(lutSize,lutData):null;
+  srcTex=null; srcItem=null; srcJob=null; srcReq++; stockSync();
+  if (items[cur]) select(cur).then(()=>toast("The graphics are back.")); });

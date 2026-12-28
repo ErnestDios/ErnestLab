@@ -46,3 +46,11 @@ sRGB(x) and a log cube at its encoding of x, greys 0.005 to 1.0 and five colours
 500): log2 within 0.9 levels, Cineon 0.4, LogC3 2.9, ACEScct 4.4, LogC4 6.7 (out of 255). What is left is the
 33-point grid's interpolation: the wider a log curve's range, the coarser its grid (LogC4 the coarsest). A look that clips
 hard at white (Neutral) shows more at 1.0, where the clip falls inside a log cell.
+
+**Renders over http, and a smoke test (v1.8.1):** `render.py` now serves the app itself. Opened from `file://` the browser
+refuses to fetch `stocks/`, so earlier runs rendered and compared the measured looks without their stock; it now stops if a
+stock isn't loaded. v1.8.0 against v1.8.1, 8 looks (4 by eye, 4 measured), 48 renders: byte-identical.
+`python smoke.py` drives the app the way GitHub Pages serves it and checks the bugs that have reached a release: the
+isolated page starts its decoder workers (v1.7.3), and the v1.8.1 list (picking another image during a decode, clicks during
+Export all, `.cube` without its stock, size estimate, file names, memory, graphics reset, the offline page). On v1.8.0 it
+fails 10 of its 12 checks.

@@ -161,7 +161,7 @@ tools/stocks/         how the measured film stocks are baked from spectral_film_
 ```
 
 The scripts are classic scripts (not ES modules) sharing one global scope, so the app also runs straight from a
-downloaded folder (`file://`). Load order matters: a file can use anything defined in the files before it at load
+downloaded folder (`file://`), except for the measured film stocks, which need a web address. Load order matters: a file can use anything defined in the files before it at load
 time, and anything at all inside functions that run later.
 
 **Releasing:** `python3 tools/bump_version.py X.Y.Z` sets the version in `js/00-config.js`, the service-worker cache

@@ -48,6 +48,7 @@ body.m .helpcard{font-size:14px}
 #vMute .m{display:none} #vMute.off .m{display:inline} #vMute.off .w{display:none}
 .vexp{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,9,8,.72)}
 .vexp[hidden]{display:none}
+body.exporting header,body.exporting #strip,body.exporting #rack,body.exporting #tabs{opacity:.45;pointer-events:none}   /* v1.8.1: at rest during an export */
 .vexp .card{min-width:260px;display:grid;gap:12px;padding:18px;border-radius:12px;background:var(--panel);border:1px solid var(--line);text-align:center}
 .vexp .bar{height:6px;border-radius:3px;background:#2a2622;overflow:hidden} .vexp .bar i{display:block;height:100%;width:0;background:var(--accent)}
 .thumb.vid::after{content:"▶";position:absolute;left:6px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}

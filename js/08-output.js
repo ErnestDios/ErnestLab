@@ -2,6 +2,21 @@
    Classic script (not a module): files load in order from index.html and share one global scope. */
 "use strict";
 /* ---------------- Export ---------------- */
+/* v1.8.1: while an export of several files or frames runs, everything but its Cancel button rests. Before, the strip and
+   the sliders stayed live, and a click there changed the files still being written. Files still opening go first. */
+let exporting=false;
+async function withLock(run){
+  if (exporting) return; if (adding){ toast("Still opening files. Export again when they're in the strip."); return; }
+  const els=[...document.body.children, ...$("view").children].filter(e=>!["view","toast","vExp","saveModal"].includes(e.id) && !e.inert), was=document.activeElement;
+  exporting=true; document.body.classList.add("exporting"); for (const e of els) e.inert=true; $("vExpCancel").focus();
+  try{ return await run(); }
+  finally{ exporting=false; document.body.classList.remove("exporting"); for (const e of els) e.inert=false; if (was&&was.focus) was.focus({preventScroll:true}); }
+}
+/* the selected image is the one on the GPU, with its film loaded; else an ExportError says why */
+async function exportReady(){
+  const it=items[cur]; await filmReady();
+  if (!it || !(await ensureSource(cur)) || items[cur]!==it) throw new ExportError(`${it?it.name:"This image"} wasn't exported: it isn't loaded.`);
+}
 let downloads=null;
 (async()=>{ try{ if (window.claude && window.claude.use){ downloads=await window.claude.use("downloads"); } }catch(e){ downloads=null; } })();
 
@@ -9,12 +24,12 @@ let downloads=null;
    full-size target and encoded by the browser from a 2D canvas, or, when a canvas that big doesn't work either, by
    Ernest Lab itself (JPEG: jpeg/encoder.js, loaded on demand; PNG / WebP: an 8-bit PNG). Otherwise exactly as before. */
 const CANVAS_SAFE=16777216;
-async function renderToBlob(type,q){ await stockReady();
+async function renderToBlob(type,q){ await filmReady();
   const cr=cropRect(curDev(),srcW,srcH);
   if (cr.W*cr.H<=CANVAS_SAFE){
     const b=await new Promise(res=>{ renderClean=true; render(); if (canvasShort()){ renderClean=false; render(); res(null); return; } canvas.toBlob(x=>{ renderClean=false; render(); res(x); }, type, q); });
-    if (b) return b; }
-  return encodePixels(cleanPixels(), type, q); }
+    glCheck(); if (b) return b; }
+  const P8=cleanPixels(); glCheck(); return encodePixels(P8, type, q); }
 async function encodePixels(P,type,q){
   const {w,h,data}=P;
   try{ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d",{alpha:false});
@@ -46,7 +61,7 @@ function slug(s){ return s.replace(/[^\w\-· ]+/g,"").replace(/[\s·]+/g,"_").re
 $("btnExport").addEventListener("click", async()=>{
   if (cur<0) return; const it=items[cur]; if (it.video){ exportVideo(it); return; }
   const choice=$("fmt").value, f=fmtFor(it,choice), btn=$("btnExport"); btn.disabled=true;
-  try{ const e=await encodeCurrent(f,{look:presetName,file:it.name}); let nm=exportNames([it],choice).get(it); if (!nm.endsWith("."+e.ext)) nm=nm.replace(/\.[^.]+$/,"."+e.ext);
+  try{ await exportReady(); let nm=exportNames([it],choice).get(it); const e=await encodeCurrent(f,{look:presetName,file:it.name}); if (!nm.endsWith("."+e.ext)) nm=nm.replace(/\.[^.]+$/,"."+e.ext);
     const mime={jpg:"image/jpeg",png:"image/png",webp:"image/webp",tif:"image/tiff",exr:"image/x-exr",dpx:"image/x-dpx",cin:"image/x-cineon"}[e.ext]||"application/octet-stream";
     await offer(nm,new Blob([e.data],{type:mime})); }
   catch(err){ console.error(err); toast(String(err&&err.message||err).slice(0,160),5000); }
@@ -98,7 +113,7 @@ function parseCube(text){
 $("btnLut").addEventListener("click",()=>$("lutIn").click());
 $("lutIn").addEventListener("change", async ev=>{
   const f=ev.target.files[0]; if(!f) return; ev.target.value="";
-  try{ const L=parseCube(await f.text()); if (lutTex) gl.deleteTexture(lutTex); lutTex=makeLutTex(L.size,L.data); lutSize=L.size; lut=f.name;
+  try{ const L=parseCube(await f.text()); if (lutTex) gl.deleteTexture(lutTex); lutTex=makeLutTex(L.size,L.data); lutSize=L.size; lutData=L.data; lut=f.name;
     $("lutNote").textContent=`Loaded ${f.name} (${L.size}-point). It runs after the film curve and colour, blended by "External LUT". The exported .cube includes it.`; markChanged(); schedule(); toast("LUT loaded: "+f.name);
   }catch(e){ toast("That file is not a 3D .cube LUT (1D LUTs are not supported)."); }
 });
@@ -146,6 +161,7 @@ async function buildCube(N=33, inKey="display"){
   schedule(); return s;
 }
 $("btnCube").addEventListener("click", async()=>{
+  try{ await filmReady(); }catch(e){ toast(e.message,5000); return; }   /* v1.8.1: never a .cube without its stock */
   const k=cubeInKey(), X=CUBE_IN[k], txt=await buildCube(33,k), name=`ErnestLab_${slug(presetName)}${X.tag?"_"+X.tag:""}`;
   const lj=Object.assign(lookJSON(),{cubeInput:k});   /* v1.8: which input the .cube in this zip expects */
   const zip=makeZip([{name:name+".cube",data:new TextEncoder().encode(txt)},{name:"look.json",data:new TextEncoder().encode(JSON.stringify(lj,null,2))}]);
@@ -216,6 +232,7 @@ async function loadLookFiles(files){
 }
 const isJsonFile=f=>/\.json$/i.test(f.name)||f.type==="application/json";
 function handleDropped(fileList){
+  if (exporting){ toast("Finish or cancel the export first, then add files."); return; }
   const all=[...fileList], looks=all.filter(isJsonFile), imgs=all.filter(f=>!isJsonFile(f));
   if (looks.length) loadLookFiles(looks);
   if (imgs.length || !looks.length) addFiles(imgs);
@@ -239,30 +256,32 @@ function shareName(ext){ return `${items[cur].name}_${slug(presetName)}.${ext}`;
 $("btnShare").addEventListener("click", async()=>{
   if (cur<0) return; const [t,q,ext]=fmtInfo();
   try{
+    await exportReady();
     /* Some browsers (Safari) only allow sharing right after the tap: reuse a render made for the same edit. */
     if (!shareCache || shareCache.stamp!==editStamp || shareCache.type!==t){ shareCache={stamp:editStamp,type:t,file:new File([await renderToBlob(t,q)], shareName(ext), {type:t})}; }
     await navigator.share({files:[shareCache.file], title:"Ernest Lab"});
   }catch(err){
     if (err && err.name==="AbortError") return;
+    if (err instanceof ExportError){ toast(err.message,5000); return; }
     if (err && err.name==="NotAllowedError") { toast("Ready — tap Share again to open the share menu."); return; }
     toast("Sharing isn't available here. Use Export or Copy image instead.",3600);
   }
 });
 $("btnCopy").addEventListener("click", async()=>{
-  if (cur<0) return;
+  if (cur<0) return; let why=null;
   try{
-    await navigator.clipboard.write([new ClipboardItem({"image/png": renderToBlob("image/png")})]);   /* promise keeps the tap's permission in Safari */
+    await navigator.clipboard.write([new ClipboardItem({"image/png": exportReady().then(()=>renderToBlob("image/png")).catch(e=>{ why=e; throw e; })})]);   /* promise keeps the tap's permission in Safari */
     toast("Image copied — paste it into your post.");
-  }catch(err){ toast("Copying images isn't allowed here. Use Export instead.",3600); }
+  }catch(err){ toast(why instanceof ExportError ? why.message : "Copying images isn't allowed here. Use Export instead.",3600); }
 });
 
 /* ---------------- Clear session ---------------- */
 const LUT_NOTE0=$("lutNote").textContent;
 async function clearSession(){
-  for (const it of items.splice(0)){ if (it.url && !it.sample) URL.revokeObjectURL(it.url); vidRelease(it); try{ it.bmp&&it.bmp.close&&it.bmp.close(); }catch(e){} }
+  for (const it of items.splice(0)) releaseItem(it);
   srcItem=null;
   cur=-1;
-  if (lutTex){ gl.deleteTexture(lutTex); lutTex=null; } lut=null; lutSize=2; $("lutNote").textContent=LUT_NOTE0;
+  if (lutTex){ gl.deleteTexture(lutTex); lutTex=null; } lut=null; lutData=null; lutSize=2; $("lutNote").textContent=LUT_NOTE0;
   for (const id in bypass) if (bypass[id]) setBypass(id,false);
   compare=false; split=-1; showOrig=false; clickOrig=false; $("btnCompare").classList.remove("on"); view.classList.remove("cmp"); if (viewChan) setChan(viewChan); updateBadge();
   const d=DEFAULT_LOOK; applyPreset(d,false); lookMix=1; buildPresetSelect(); $("preset").value="p:"+d; $("lookName").value="";

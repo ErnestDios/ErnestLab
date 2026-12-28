@@ -79,8 +79,9 @@ async function exrProbe(f){
   });
 }
 /* full decode → RGBA16F data (cached for the last one) */
-async function exrDecode(it){
+async function exrDecode(it,skip){
   return exrJob(async()=>{
+    if (skip && skip()) return null;
     const r=await exrDecodeRaw(it); it.info=r.info;
     if (r.info.scale>1) toast(`${it.name} was decoded at 1/${r.info.scale} size (${r.w}×${r.h}), the largest this GPU handles.`);
     return {W:r.w,H:r.h,data:r.data};
@@ -122,5 +123,5 @@ function buildExrRows(){
   sel.addEventListener("change",()=>{ setDev("inCS",sel.value); const it=items[cur]; if (it&&it.exr&&exrCache&&exrCache.it===it) exrPrepare(it,exrCache.r).then(buildStrip);
     if (it&&it.dpx&&dpxCache&&dpxCache.it===it) codePrepare(it,dpxCache.r).then(buildStrip); });
   $("devLayer").addEventListener("change",async()=>{ const it=items[cur]; if (!it) return; it.layer=$("devLayer").value; srcItem=null;
-    if (await ensureSource(cur)){ await exrPrepare(it,exrCache.r); buildStrip(); syncDev(); schedule(); } });
+    if (await ensureSource(cur) && exrCache && exrCache.it===it){ await exrPrepare(it,exrCache.r); buildStrip(); syncDev(); schedule(); } });
 }

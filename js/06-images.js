@@ -16,28 +16,46 @@ function uploadSource(bmp,isRaw){
 }
 
 
-/* make item i the GPU source (decodes a RAW first). Returns false if it failed or was superseded. */
-async function ensureSource(i){
-  const it=items[i]; if (srcItem===it && srcTex) return true;
-  if (it.video){ if (it.seq){ if (!(await seqSource(it))) return false; } else if (it.dec){ if (!(await decSource(it))) return false; } else uploadSource(it.el); srcItem=it; vidAttach(it); return true; }
+/* make item i the GPU source (decodes a RAW first). Returns false if it failed or was superseded.
+   v1.8.1: only the latest request may touch the GPU. Before, a RAW / EXR / DPX still decoding when another image was
+   picked replaced that image once it finished: the view and the export then held the wrong picture. Asking again for
+   the item that is already loading waits for the same load. */
+let srcReq=0, srcJob=null, srcBadge=false;   /* srcBadge: a load put its "Reading …" in the badge */
+function badgeRest(){ if (!srcBadge) return; srcBadge=false; $("badge").classList.remove("busy"); updateBadge(); }
+function ensureSource(i){
+  const it=items[i]; if (!it) return Promise.resolve(false);
+  if (srcJob && srcJob.it===it && srcJob.layer===it.layer && srcJob.req===srcReq) return srcJob.p;
+  const req=++srcReq, job={it,layer:it.layer,req};
+  job.p=loadSource(it,()=>req!==srcReq).finally(()=>{ if (srcJob===job) srcJob=null; });
+  srcJob=job; return job.p;
+}
+async function loadSource(it,stale){
+  badgeRest(); if (gl.isContextLost()) return false;
+  if (srcItem===it && srcTex) return true;
+  if (it.video){ if (it.seq){ if (!(await seqSource(it,stale))) return false; } else if (it.dec){ if (!(await decSource(it,stale))) return false; } else uploadSource(it.el); srcItem=it; vidAttach(it); return true; }
   if (!it.raw && !it.exr && !it.dpx){ uploadSource(it.bmp); srcItem=it; vidAttach(null); return true; }
   vidAttach(null);
-  if (it.dpx){ const badge=$("badge"); badge.textContent=`Reading ${it.info&&it.info.format||"DPX"}…`; badge.classList.add("busy");
-    try{ const r=await dpxDecode(it); uploadSource(r,true); srcItem=it; return true; }
-    catch(err){ console.error(err); toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
-    finally{ badge.classList.remove("busy"); updateBadge(); } }
-  if (it.exr){ const badge=$("badge"); badge.textContent="Reading EXR…"; badge.classList.add("busy");
-    try{ const r=await exrDecode(it); uploadSource(r,true); srcItem=it; return true; }
-    catch(err){ console.error(err); toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
-    finally{ badge.classList.remove("busy"); updateBadge(); } }
-  const badge=$("badge"), old=badge.textContent; badge.textContent="Developing RAW…"; badge.classList.add("busy");
-  try{ const r=await rawDecode(it); uploadSource(r,true); srcItem=it; return true; }
-  catch(err){ console.error(err); toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
-  finally{ badge.classList.remove("busy"); updateBadge(); }
+  if (it.dpx){ const badge=$("badge"); badge.textContent=`Reading ${it.info&&it.info.format||"DPX"}…`; badge.classList.add("busy"); srcBadge=true;
+    try{ const r=await dpxDecode(it); if (stale()||!r) return false; uploadSource(r,true); srcItem=it; return true; }
+    catch(err){ console.error(err); if (!stale()) toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
+    finally{ if (!stale()) badgeRest(); } }
+  if (it.exr){ const badge=$("badge"); badge.textContent="Reading EXR…"; badge.classList.add("busy"); srcBadge=true;
+    try{ const r=await exrDecode(it,stale); if (stale()||!r) return false; uploadSource(r,true); srcItem=it; return true; }
+    catch(err){ console.error(err); if (!stale()) toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
+    finally{ if (!stale()) badgeRest(); } }
+  const badge=$("badge"); badge.textContent="Developing RAW…"; badge.classList.add("busy"); srcBadge=true;
+  try{ const r=await rawDecode(it,stale); if (stale()||!r) return false; uploadSource(r,true); srcItem=it; return true; }
+  catch(err){ console.error(err); if (!stale()) toast(`Could not decode ${it.name}: ${String(err.message||err).slice(0,80)}`); return false; }
+  finally{ if (!stale()) badgeRest(); }
 }
 
 
+let adding=0;   /* v1.8.1: files being opened; an export waits for them (js/08-output.js withLock) */
 async function addFiles(files){
+  if (exporting){ toast("Finish or cancel the export first, then add files."); return; }
+  adding++; try{ await addFilesRun(files); } finally{ adding--; }
+}
+async function addFilesRun(files){
   const list0=[...files].filter(f=>EXR_EXT.test(f.name)||DPX_EXT.test(f.name)||RAW_EXT.test(f.name)||VID_EXT.test(f.name)||f.type.startsWith("video/")||f.type.startsWith("image/")||/\.(png|jpe?g|webp|tiff?|bmp|avif)$/i.test(f.name));
   if (!list0.length){ toast("Ernest Lab reads JPEG, PNG, WebP, OpenEXR, DPX, Cineon, camera RAW, MP4 / MOV / WebM video and image sequences."); return; }
   let first=-1;
@@ -70,8 +88,8 @@ async function addFiles(files){
     }
     try{
       let bmp=await createImageBitmap(f,{imageOrientation:"from-image",premultiplyAlpha:"none",colorSpaceConversion:"none"});
-      if (bmp.width>MAXTEX||bmp.height>MAXTEX){ const s=MAXTEX/Math.max(bmp.width,bmp.height); bmp=await createImageBitmap(bmp,{resizeWidth:Math.floor(bmp.width*s),resizeHeight:Math.floor(bmp.height*s),resizeQuality:"high"}); toast(`${f.name} was scaled to ${bmp.width}×${bmp.height}, the largest this GPU handles.`); }
-      items.push({name:f.name.replace(/\.[^.]+$/,""), bmp, url:URL.createObjectURL(f), file:f, png16:/\.png$/i.test(f.name) && (await pngBits(f))===16});
+      if (bmp.width>MAXTEX||bmp.height>MAXTEX){ const s=MAXTEX/Math.max(bmp.width,bmp.height), big=bmp; bmp=await createImageBitmap(big,{resizeWidth:Math.floor(big.width*s),resizeHeight:Math.floor(big.height*s),resizeQuality:"high"}); big.close(); toast(`${f.name} was scaled to ${bmp.width}×${bmp.height}, the largest this GPU handles.`); }
+      items.push({name:f.name.replace(/\.[^.]+$/,""), bmp, w:bmp.width, h:bmp.height, url:URL.createObjectURL(f), file:f, png16:/\.png$/i.test(f.name) && (await pngBits(f))===16});
       if (first<0) first=items.length-1;
     }catch(err){ toast(`Could not open ${f.name}.`); }
   }
@@ -79,12 +97,18 @@ async function addFiles(files){
   buildStrip(); if (first>=0) select(first);
 }
 async function select(i){
-  cur=i; editStamp++; syncDev(); buildStrip();
-  if (!(await ensureSource(i)) || cur!==i) return;
+  const it=items[i]; cur=i; editStamp++; syncDev(); buildStrip();
+  if (!(await ensureSource(i)) || items[cur]!==it) return;
   editStamp++; syncDev(); render();
 }
+/* v1.8.1: give back what an item holds: its thumbnail, decoded bitmap (4 bytes a pixel), cached EXR / DPX decode, video */
+function releaseItem(it){
+  if (it.url && !it.sample) URL.revokeObjectURL(it.url); vidRelease(it);
+  if (it.bmp && it.bmp.close) it.bmp.close();
+  if (exrCache && exrCache.it===it) exrCache=null; if (dpxCache && dpxCache.it===it) dpxCache=null;
+}
 function removeItem(i){
-  const it=items[i]; if (it.url && !it.sample) URL.revokeObjectURL(it.url); vidRelease(it);
+  releaseItem(items[i]);
   items.splice(i,1);
   if (!items.length){ makeSample(); return; }
   if (cur>=items.length) cur=items.length-1;
@@ -93,7 +117,8 @@ function buildStrip(){
   const s=$("strip"); s.innerHTML="";
   items.forEach((it,i)=>{
     const d=document.createElement("div"); d.className="thumb"+(i===cur?" sel":"")+(it.video?" vid":""); d.tabIndex=0; d.setAttribute("role","button"); d.setAttribute("aria-label","Show "+it.name);
-    d.innerHTML=`${it.url?`<img alt="" src="${it.url}">`:`<span class="rawph">RAW</span>`}<span class="nm"></span><button class="x" aria-label="Remove ${it.name}">✕</button>`;
+    d.innerHTML=`${it.url?`<img alt="" src="${it.url}">`:`<span class="rawph">RAW</span>`}<span class="nm"></span><button class="x">✕</button>`;
+    d.querySelector(".x").setAttribute("aria-label","Remove "+it.name);   /* never through innerHTML: a file name can hold markup */
     d.querySelector(".nm").textContent=it.name;
     d.addEventListener("click",ev=>{ if (ev.target.classList.contains("x")) return; select(i); });
     d.addEventListener("keydown",ev=>{ if (ev.key==="Enter") select(i); });
@@ -120,7 +145,7 @@ async function makeSample(){
   x.fillStyle="#f2f0ea"; x.font="600 22px 'IBM Plex Sans Condensed', sans-serif"; x.fillText("ERNEST LAB TEST STILL · drop your frames to replace it",80,860);
   const bmp=await createImageBitmap(c,{premultiplyAlpha:"none",colorSpaceConversion:"none"});
   const url=c.toDataURL("image/jpeg",0.8);
-  items.push({name:"test-still",bmp,url,sample:true}); cur=items.length-1;
+  items.push({name:"test-still",bmp,w,h,url,sample:true}); cur=items.length-1;
   buildStrip(); select(cur);
 }
 

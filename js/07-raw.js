@@ -78,8 +78,9 @@ async function rawProbe(f){
   });
 }
 /* full decode → RGBA16F data, scaled by the base exposure */
-async function rawDecode(it){
+async function rawDecode(it,skip){
   return rawJob(async()=>{
+    if (skip && skip()) return null;   /* v1.8.1: another image was picked while this one waited in the queue */
     const lr=await rawLib();
     try{
       const half = Math.max(it.w,it.h)>MAXTEX;

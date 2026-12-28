@@ -176,12 +176,12 @@ async function encEXR(F,meta){
 }
 /* render the current source to one file of format f */
 async function encodeCurrent(f,meta){
-  await stockReady();
+  await filmReady();
   if (!XF[f].high){
     const [t,q]= f==="png"?["image/png"]: f==="webp"?["image/webp",0.95]:["image/jpeg",0.95];
     const b=await renderToBlob(t,q); return {data:new Uint8Array(await b.arrayBuffer()), ext: f==="webp"&&b.type!=="image/webp" ? "png" : XF[f].ext};
   }
-  const F=renderFloat(); let data;
+  const F=renderFloat(); glCheck(); let data;
   if (f==="png16") data=await encPNG16(F); else if (f==="tif16") data=encTIFF16(F);
   else if (f==="dpx10") data=encDPX(F,10,meta); else if (f==="dpx16") data=encDPX(F,16,meta);
   else if (f==="cin") data=encCIN(F,meta); else data=await encEXR(F,meta);
@@ -222,15 +222,16 @@ async function pickSink(list,choice,zipName){
   return zipSink(zipName);
 }
 /* ---- one export run over some sources (stills and sequences) ---- */
-async function exportMany(list,choice,label,zipName){
+const exportMany=(...a)=>withLock(()=>exportManyRun(...a));
+async function exportManyRun(list,choice,label,zipName){
   if (vidConv) return; const sink=await pickSink(list,choice,zipName); if (!sink) return;
-  const names=exportNames(list,choice), keep=cur, btn=label; let done=0, total=list.reduce((a,it)=>a+(it.seq?it.frames.length:1),0), cancelled=false;
-  const box=$("vExp"), T=$("vExpT"), bar=$("vExpBar"); box.hidden=false; bar.style.width="0%"; vidConv={cancel(){ cancelled=true; }};
+  const names=exportNames(list,choice), keep=cur, btn=label; let done=0, total=list.reduce((a,it)=>a+(it.seq?it.frames.length:1),0), cancelled=false; const unread=[];
+  const box=$("vExp"), T=$("vExpT"), bar=$("vExpBar"); T.textContent="Preparing…"; box.hidden=false; bar.style.width="0%"; vidConv={cancel(){ cancelled=true; }};
   try{
     for (const it of list){
       const i=items.indexOf(it), f=fmtFor(it,choice), look=presetName;
       if (it.seq){
-        cur=i; if (!(await ensureSource(i))) continue; it.el.pause();
+        cur=i; if (!(await ensureSource(i))){ unread.push(it.name); continue; } it.el.pause();
         const pad=it.pad||4, prefix=it.prefix!=null?it.prefix:(it.name.replace(/\s*\[.*\]$/,"")+".");
         for (let k=0;k<it.frames.length;k++){
           if (cancelled) throw Object.assign(new Error("cancelled"),{name:"cancel"});
@@ -242,16 +243,18 @@ async function exportMany(list,choice,label,zipName){
         grainFrame=0; it.el.idx=0;
       } else {
         if (cancelled) throw Object.assign(new Error("cancelled"),{name:"cancel"});
-        cur=i; if (!(await ensureSource(i))) continue;
+        cur=i; if (!(await ensureSource(i))){ unread.push(it.name); continue; }
         T.textContent=`Rendering ${it.name}… (${done+1} / ${total})`;
         const e=await encodeCurrent(f,{look,file:it.name}); let nm=names.get(it); if (!nm.endsWith("."+e.ext)) nm=nm.replace(/\.[^.]+$/,"."+e.ext);
         await sink.put(nm,e.data); done++; bar.style.width=Math.round(done/total*100)+"%";
       }
     }
+    if (!done) throw new ExportError(`Nothing was exported: ${unread.join(", ")} couldn't be read.`);
     const lj=lookJSON(); const dv={}; for (const it of list) if (it.dev && devActive(it.dev)) dv[it.name]=it.dev;
     if (Object.keys(dv).length) lj.development=dv;
     await sink.put("look.json",new TextEncoder().encode(JSON.stringify(lj,null,2)));
     T.textContent= sink.kind==="zip" ? "Zipping…" : "Finishing…"; await sink.done();
+    if (unread.length) toast(`Exported without ${unread.join(", ").slice(0,120)}: couldn't be read.`,6000);
   }catch(err){
     if (err && /cancel/i.test(err.name+err.message)) toast("Export cancelled.");
     else { console.error(err); toast(String(err&&err.message||err).slice(0,160),5000); }
