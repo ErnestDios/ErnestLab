@@ -81,7 +81,8 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Undo, sessions and `.ernestlab` files (format 2) include them; strokes are kept as paths
 - [x] One pass, only when an image has an active mask; without one, the same bytes as v1.11
 - [ ] v2.1: automatic subject and sky (a model shipped with the app: size, licence and speed to be checked)
-- [ ] Ideas: a brush that stops at edges, masks that move on video
+- [x] Brush: Edges (0 = off) stops the paint where the picture changes from what is under its middle; per stroke, on stills
+- [ ] Ideas: masks that move on video (and Edges there), hair-fine mattes
 
 ## v1.11 Sessions ✅
 - [x] The session (Development, EXR layer, frame rate, look, LUT, and links to the files) is remembered in the browser; nothing is copied. Coming back it asks: go on, or start clean. Clear session forgets it. One tab at a time

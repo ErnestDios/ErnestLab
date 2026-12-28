@@ -77,5 +77,6 @@ are in `DEV_PARAMS`. A change that older versions can't read raises `SESS_FORMAT
 
 **Masks (v2.0):** `python mask_check.py` checks the shader against the maths, a full mask against the global controls, the brush's
 incremental raster against a rebuild, crops, undo names, sessions and tampered files, a graphics reset, and drawing with a real
-mouse, keys and touch. `cache_check.py` includes random masks. An image without an active mask uses the old scene shader: its
+mouse, keys and touch; for the brush's Edges, that paint fills to a noisy edge and stops, that Development doesn't move it, and that a
+stroke grown while painting equals a rebuilt one. `cache_check.py` includes random masks. An image without an active mask uses the old scene shader: its
 renders are byte-identical to v1.11.

@@ -317,6 +317,7 @@ body.m.land #tabs button{min-height:44px;font-size:12px}
 #maskSvg .pin{pointer-events:auto;cursor:pointer} #maskSvg .pin circle{fill:#d8d0c4;stroke:#14110e;stroke-width:1.6} #maskSvg .pin .hit{fill:transparent;stroke:none}
 .mklbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
 .mkadd{display:flex;flex-wrap:wrap;gap:6px}.mkadd .btn{flex:1 1 auto;padding:6px 9px;font-size:12.5px}
+.ctl[hidden]{display:none}
 #mkList,#mkShapes,#mkEdit,#mkParams,#mkBrush,#mkAdj{display:grid;gap:6px} #mkEdit{border-top:1px solid var(--line);padding-top:10px;margin-top:4px} #mkEdit[hidden],#mkBrush[hidden]{display:none}
 .mkrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:0 4px 0 8px;background:#221f1c} .mkrow.sel{border-color:var(--accent)} .mkrow.off .mkname{opacity:.45}
 .mkrow select{width:auto;flex:0 0 auto;padding:4px 6px;font-size:12px;border:0;background:#2d2822} .mkrow select:disabled{opacity:.6}

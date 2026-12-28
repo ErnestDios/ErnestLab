@@ -91,7 +91,7 @@
         <div id="mkShapes"></div>
         <select id="mkCombine" aria-label="Combine with another shape"><option value="">Add, subtract or intersect…</option></select>
         <div id="mkParams"></div>
-        <div id="mkBrush" hidden><div class="seg"><button id="mkPaint">Paint</button><button id="mkErase">Erase</button></div></div>
+        <div id="mkBrush" hidden><div class="seg"><button id="mkPaint">Paint</button><button id="mkErase">Erase</button></div><div class="note mknote" id="mkEdNote" hidden>Keep the cross on what you want: the paint stops where the picture changes from it.</div></div>
         <button class="btn" id="mkPickBtn" hidden></button>
         <div class="row mkchk"><label class="chk"><input type="checkbox" id="mkShInv"> Invert shape</label><label class="chk"><input type="checkbox" id="mkInv"> Invert mask</label></div>
         <div class="mklbl">Show mask</div>
@@ -265,7 +265,7 @@
     <ul>
       <li><b>Click the image</b> to flip original / film; <b>hold Space</b> to peek at the original.</li>
       <li><b>Before / after</b> splits the view; drag on the image to move the split.</li>
-      <li><b>Masks</b> correct a part of one image: linear and radial gradients, a brush, a range of tones or of colours, added, subtracted or intersected. Choose one and draw on the picture; the points move it. The correction acts on the light of the scene, before the lens and the grain. While a mask is selected, two fingers or the wheel zoom, and <b>Done</b> gives the picture its clicks back.</li>
+      <li><b>Masks</b> correct a part of one image: linear and radial gradients, a brush, a range of tones or of colours, added, subtracted or intersected. Choose one and draw on the picture; the points move it. The brush's <b>Edges</b> slider makes the paint stop where the picture changes from what is under its middle (0 = off). The correction acts on the light of the scene, before the lens and the grain. While a mask is selected, two fingers or the wheel zoom, and <b>Done</b> gives the picture its clicks back.</li>
       <li><b>R G B L</b> show one channel in greyscale (L = luminance); press it again for colour.</li>
       <li>The <b>switch on each section</b> turns it off, to see exactly what it does. Off is also off in exports.</li>
       <li>Every section has a <b>?</b>: what it is on real film, what you'll see, and one thing to try.</li>

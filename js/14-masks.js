@@ -6,7 +6,7 @@
    moves or paints, two fingers zoom and pan, the wheel zooms, the middle button (or dragging empty space) pans.
    Done, Esc or closing the section gives the picture back its usual clicks. */
 let mkSel=null, mkSh=0, mkFresh=false, mkPick=false, mkView="auto", mkPeek=0, mkSig="", mkCr=null, mkSceneU=null, mkAt=null;
-const mkTool={r:0.05,fe:0.6,fl:1,er:false};
+const mkTool={r:0.05,fe:0.6,fl:1,ed:0,er:false};
 const curMasks=()=>masksOf(curDev()), selMask=()=>curMasks().find(m=>m.id===mkSel)||null, selShape=()=>{ const m=selMask(); return m?m.sh[Math.min(mkSh,m.sh.length-1)]:null; };
 const mkOpen=()=>isPhone()?document.body.dataset.tab==="mask":$("masks").open;
 const maskOn=()=>!!selMask() && mkOpen() && !bypass.masks && !exporting && !document.body.classList.contains("fs");
@@ -44,7 +44,7 @@ function peek(){ mkPeek=performance.now()+900; setTimeout(()=>{ if (performance.
   c.addEventListener("change",()=>{ const [op,t]=c.value.split(":"); c.value=""; if (t) addShape(t,op); });
   const amt=mkEls.amt=mkRow(["amt","Amount",0,1,0.01,1,""],"mk_amt",()=>selMask()?selMask().amt:1,v=>editMask({amt:v})); $("mkAdj").appendChild(amt.row);
   for (const p of MASK_ADJ){ const e=mkAdjEls[p[0]]=mkRow(p,"mk_"+p[0],()=>selMask()?selMask().adj[p[0]]:0,v=>{ const m=selMask(); if (m) editMask({adj:Object.assign({},m.adj,{[p[0]]:v})}); }); $("mkAdj").appendChild(e.row); }
-  for (const [k,l,a,b,s,d] of [["r","Size",.002,.3,.001,.05],["fe","Feather",0,1,.01,.6],["fl","Flow",.05,1,.01,1]]){ const e=mkToolEls[k]=mkRow([k,l,a,b,s,d,""],"mkt_"+k,()=>mkTool[k],v=>{ mkTool[k]=v; e.show(v); handles(); }); $("mkBrush").insertBefore(e.row,$("mkErase").parentElement); }
+  for (const [k,l,a,b,s,d] of [["r","Size",.002,.3,.001,.05],["fe","Feather",0,1,.01,.6],["fl","Flow",.05,1,.01,1],["ed","Edges",0,1,.01,0]]){ const e=mkToolEls[k]=mkRow([k,l,a,b,s,d,""],"mkt_"+k,()=>mkTool[k],v=>{ mkTool[k]=v; e.show(v); if (k==="ed") $("mkEdNote").hidden=!(v>0); handles(); }); $("mkBrush").insertBefore(e.row,$("mkErase").parentElement); }
   for (const [id,v] of [["mkPaint",false],["mkErase",true]]) $(id).addEventListener("click",()=>{ mkTool.er=v; syncMasks(); });
   document.querySelectorAll("#mkView button").forEach(b=>b.addEventListener("click",()=>{ mkView=b.dataset.v; syncMasks(); schedule(); }));
   $("mkName").addEventListener("change",()=>{ const v=$("mkName").value.trim().slice(0,40); if (v) editMask({name:v}); else syncMasks(); });
@@ -69,7 +69,7 @@ function syncMasks(){
     const P=$("mkParams"); P.innerHTML=""; mkEls.par={}; if (s) for (const p of SHAPE_PARAMS[s.t]){ const e=mkEls.par[p[0]]=mkRow(p,"mks_"+p[0],()=>selShape()?selShape()[p[0]]:0,v=>{ editShape({[p[0]]:v}); peek(); }); P.appendChild(e.row); } }
   $("mkEdit").hidden=!m; $("mkEmpty").hidden=a.length>0; $("mkAll").hidden=!a.length||items.length<2;
   if (m){ if (document.activeElement!==$("mkName")) $("mkName").value=m.name; $("mkInv").checked=m.inv; $("mkShInv").checked=s.inv; mkEls.amt.show(m.amt); for (const p of MASK_ADJ) mkAdjEls[p[0]].show(m.adj[p[0]]); for (const k in mkEls.par) mkEls.par[k].show(s[k]);
-    $("mkBrush").hidden=s.t!=="brush"; for (const k in mkToolEls) mkToolEls[k].show(mkTool[k]); $("mkPaint").classList.toggle("on",!mkTool.er); $("mkErase").classList.toggle("on",mkTool.er);
+    $("mkBrush").hidden=s.t!=="brush"; for (const k in mkToolEls) mkToolEls[k].show(mkTool[k]); $("mkPaint").classList.toggle("on",!mkTool.er); $("mkErase").classList.toggle("on",mkTool.er); { const mv=!edgesOk(); mkToolEls.ed.row.hidden=mv; $("mkEdNote").hidden=mv||!(mkTool.ed>0); }
     const rg=s.t==="lum"||s.t==="hue"; $("mkPickBtn").hidden=!rg; $("mkPickBtn").classList.toggle("on",mkPick); $("mkPickBtn").textContent=mkPick?"Click the picture…":s.t==="hue"?"Pick a colour":"Pick a tone"; }
   document.querySelectorAll("#mkView button").forEach(b=>b.classList.toggle("on",b.dataset.v===mkView)); handles(); }
 
@@ -97,7 +97,7 @@ function handles(){
     if (s.t==="lin"){ const a=toScr(s.x0,s.y0), b=toScr(s.x1,s.y1), dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1, nx=-dy/l*4000, ny=dx/l*4000, line=(x,y,c)=>`<line x1="${f(x-nx)}" y1="${f(y-ny)}" x2="${f(x+nx)}" y2="${f(y+ny)}" class="${c}"/>`; h+=line(a[0],a[1],"ln")+line((a[0]+b[0])/2,(a[1]+b[1])/2,"ln mid")+line(b[0],b[1],"ln dash"); }
     if (s.t==="rad"){ const [x,y]=toScr(s.cx,s.cy), d=s.rot*180/Math.PI, el=(q,c)=>`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(Math.max(1,s.rx*k*q))}" ry="${f(Math.max(1,s.ry*k*q))}" transform="rotate(${f(d)} ${f(x)} ${f(y)})" class="${c}"/>`; h+=el(1,"ln")+(s.fe>.02&&s.fe<.98?el(1-s.fe,"ln dash"):""); }
     if (!compare) for (const [n,x,y] of knobs(s)){ const [a,b]=P(x,y); h+=`<circle cx="${a}" cy="${b}" r="${n==="mv"?7:5.5}" class="knob ${n}"/>`; } }
-  if (s&&s.t==="brush"&&mkAt&&!compare){ const r=mkTool.r*pxPer(), o=svg.getBoundingClientRect(), x=f(mkAt[0]-o.left), y=f(mkAt[1]-o.top); h+=`<circle cx="${x}" cy="${y}" r="${f(r)}" class="ln${mkErasing()?" dash":""}"/><circle cx="${x}" cy="${y}" r="${f(r*(1-mkTool.fe))}" class="ln thin"/>`; }
+  if (s&&s.t==="brush"&&mkAt&&!compare){ const r=mkTool.r*pxPer(), o=svg.getBoundingClientRect(), x=f(mkAt[0]-o.left), y=f(mkAt[1]-o.top); h+=`<circle cx="${x}" cy="${y}" r="${f(r)}" class="ln${mkErasing()?" dash":""}"/><circle cx="${x}" cy="${y}" r="${f(r*(1-mkTool.fe))}" class="ln thin"/>`; if (mkTool.ed>0&&edgesOk()) h+=`<path d="M${x-6} ${y}h12M${x} ${y-6}v12" class="ln"/>`; }   /* with Edges the middle decides: mark it */
   svg.innerHTML=h; }   /* numbers and our own ids only */
 let mkAlt=false; const mkErasing=()=>mkTool.er!==mkAlt;
 
@@ -111,7 +111,7 @@ svg.addEventListener("pointerdown",ev=>{ const pin=ev.target.closest&&ev.target.
   if (mkPtr.size>2) return; const s=selShape(), [x,y]=toSrc(ev.clientX,ev.clientY), pan=()=>{ mkDrag={k:"pan",x:ev.clientX,y:ev.clientY,cx:vcx,cy:vcy}; };
   if (ev.button===1){ pan(); return; }
   if (mkPick&&(s.t==="lum"||s.t==="hue")){ mkDrag={k:"pick"}; pickAt(x,y); return; }
-  if (s.t==="brush"){ if (s.st.length>=2000) return; const p=ev.shiftKey&&mkLast&&mkLast.sh===mkSel+mkSh?[...mkLast.p,r5(x),r5(y)]:[r5(x),r5(y)]; mkDrag={k:"brush",back:curMasks(),n:1,st:s.st,p,s:{r:mkTool.r,fe:mkTool.fe,fl:mkTool.fl,er:mkErasing()}}; editShape({st:[...s.st,Object.assign({p},mkDrag.s)]}); return; }
+  if (s.t==="brush"){ if (s.st.length>=2000) return; const p=ev.shiftKey&&mkLast&&mkLast.sh===mkSel+mkSh?[...mkLast.p,r5(x),r5(y)]:[r5(x),r5(y)]; mkDrag={k:"brush",back:curMasks(),n:1,st:s.st,p,s:{r:mkTool.r,fe:mkTool.fe,fl:mkTool.fl,er:mkErasing(),...(mkTool.ed>0&&edgesOk()?{ed:mkTool.ed}:{})}}; editShape({st:[...s.st,Object.assign({p},mkDrag.s)]}); return; }
   if (!mkFresh){ let best=null, bd=ev.pointerType==="mouse"?14:26; for (const [k,a,b] of knobs(s)){ const q=toScr(a,b), o=svg.getBoundingClientRect(), d=Math.hypot(q[0]+o.left-ev.clientX,q[1]+o.top-ev.clientY); if (d<bd){ bd=d; best=k; } }
     if (!best){ pan(); return; } mkDrag={k:best,s,x,y,back:curMasks(),n:0}; return; }
   mkDrag={k:"new",s,x,y,back:curMasks(),n:0}; });
