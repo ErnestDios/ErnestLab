@@ -3,7 +3,7 @@
 "use strict";
 /* ---------------- View interactions ---------------- */
 const view=$("view");
-$("btnAdd").addEventListener("click",()=>$("fileIn").click());
+$("btnAdd").addEventListener("click",()=>pickFiles());
 $("fileIn").addEventListener("change",ev=>{ addFiles(ev.target.files); ev.target.value=""; });
 view.addEventListener("dragover",ev=>{ ev.preventDefault(); view.classList.add("dragging"); });
 view.addEventListener("dragleave",ev=>{ if (ev.target===view) view.classList.remove("dragging"); });

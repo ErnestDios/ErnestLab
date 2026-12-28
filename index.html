@@ -20,7 +20,7 @@
   <button class="btn" id="btnCompare" title="Drag on the image to move the split (or hold Space to see the original)">Before / after</button>
   <button class="btn" id="btnZoom">Fit</button>
   <button class="btn" id="btnFs" title="Full screen: only the image (F; Esc to leave)">Full screen</button>
-  <button class="btn" id="btnClear" title="Remove all images, also from this browser's storage, unload the LUT and reset the grade to the default look. Saved looks are kept.">Clear session</button>
+  <button class="btn" id="btnClear" title="Remove all images, forget the session, unload the LUT and reset the grade to the default look. Saved looks are kept.">Clear session</button>
   <button class="btn" id="btnAdd">Add images</button>
   <div class="mbar">
     <button class="ibtn" id="mAdd" aria-label="Add images" title="Add images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -123,7 +123,8 @@
     <div class="row">
       <button class="btn" id="btnSaveSess" title="One file with the original images and videos and all their settings">Save session…</button>
       <button class="btn" id="btnOpenSess" title="Open a saved session file (.ernestlab)">Open session…</button>
-      <input type="file" id="sessIn" hidden>
+      <button class="btn" id="btnFindSess" hidden title="Look in a folder for the files this session is missing">Find files…</button>
+      <input type="file" id="sessIn" hidden><input type="file" id="findIn" webkitdirectory hidden>
     </div>
     <div class="note" id="sessNote"></div>
   </div>
@@ -250,7 +251,7 @@
     <ul>
       <li><b>Measured film stocks</b> (the Measured groups in the look menu, or <b>Film stock</b> in Film curve): 41 real negatives, prints, slides and instant films, from 1950s Eastman Color to Vision3, Portra, Ektar, Velvia, Kodachrome and Tri-X. Each is computed from the manufacturer's datasheets (spectral sensitivity, characteristic curves, dye densities), the negative printed on its print stock or paper with the printer light timed for a neutral grey, slides projected. They take scene light, so <b>Exposure</b> moves you along the film's real curve, and each brings its own measured grain on its own gauge. Contrast, Roll-off and the gammas then tweak the stock's own curve (at zero you get exactly the measured film; <b>Back to measured</b> resets them, and the look menu shows <i>(edited)</i>); Black lift, White crush, Colour and a LUT work on top. <b>Printer lights</b> time the print as a lab did: Print density and Red / Green / Blue in printer points (12 ≈ 1 stop), the negative unchanged; B&amp;W prints have Density only, slides and instant film aren't printed, and <b>Mix</b> blends the stock in. With no stock, the same lights work on the by-eye curve as <b>Emulated</b> printer lights: each shifts its layer's exposure before the curve (1 point ≈ 1/7 stop, measured on the library's negatives), without a real print's tiny crosstalk. A stock loads the first time you pick it (about 200 kB), then works offline.</li>
       <li><b>Colour</b> (v1.7): <b>wheels</b> for Shadows, Midtones, Highlights and Print (drag the dot towards a colour; they move the tint, gamma and printer-light sliders, so the numbers stay there for precision), <b>Hue curves</b> (hue → hue, hue → saturation, eight colour points, brightness kept) and a <b>Channel mixer</b> in scene light, before the film. All saved in the look, the <code>.json</code> and the <code>.cube</code>. The tone curve stays per image, in Development.</li>
-      <li><b>Your session is kept</b> in this browser, on this device: images, videos, Development and look. A reload brings it back; next time you open Ernest Lab it asks whether to go on or start clean. <b>Clear session</b> removes everything from there. Nothing is uploaded.</li>
+      <li><b>Your session is remembered</b> in this browser: every setting, and where your files are on the disk. The files are never copied or uploaded, so leave them in place; if one moved, <b>Find files…</b> looks for it in a folder. When you come back, Ernest Lab asks whether to go on or start clean, and <b>Clear session</b> forgets it. Chrome and Edge on a computer can go back to your files; other browsers and phones remember the settings, and give them back when you add the same files again.</li>
       <li><b>Save session…</b> (Export) makes one <code>.ernestlab</code> file with the original images and videos and all their settings, to keep, move to another device or share; <b>Open session…</b> or dropping it on the image opens it. It is a plain zip: any zip program can take the originals out.</li>
       <li><b>Save look</b> keeps it in this browser under My looks.</li>
       <li>To move looks between devices: <b>Settings JSON</b>, <b>Load look…</b>, or drop a <code>.json</code> on the image.</li>
@@ -295,7 +296,7 @@
   <div class="card about">
     <h2 id="aboutTitle">Ernest Lab <span class="ver" id="aboutVer"></span></h2>
     <p>Film looks for digital stills: development, film-stock colour, lens, halation and three-layer emulsion grain, processed in scene-linear light in the order a lens and a negative would.</p>
-    <p><b>Private by design.</b> Everything runs in your browser with WebGL2. Your images never leave your device: Ernest Lab keeps your session in this browser's own storage until you clear it, uploads nothing, has no account, no analytics and no tracking, and loads nothing from other sites. The page itself is hosted on GitHub Pages.</p>
+    <p><b>Private by design.</b> Everything runs in your browser with WebGL2. Your images never leave your device: Ernest Lab remembers your settings and where your files are in this browser until you clear the session, copies and uploads nothing, has no account, no analytics and no tracking, and loads nothing from other sites. The page itself is hosted on GitHub Pages.</p>
     <p class="k">Film stock names describe the stocks that inspired each look. Ernest Lab is not affiliated with or endorsed by any film manufacturer; the looks are original approximations, not measured profiles.</p>
     <p class="k" id="aboutGpu"></p>
     <p class="k">Measured stocks: computed with spectral_film_lut by Jan Lohse (MIT), from Kodak, Fujifilm, Agfa and Ilford datasheets; see <code>tools/stocks</code>.</p>

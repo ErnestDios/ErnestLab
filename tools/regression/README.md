@@ -68,7 +68,9 @@ of a gesture (`histSnap` in js/16-history.js), so a new slider or menu is covere
 has to be added to `histSnap`, `histItems` and `histApply`.
 
 **Sessions (v1.11):** `python session_check.py [folder with RAW files]` reloads, reopens, saves and opens sessions with JPEG, PNG, EXR,
-DPX, a sequence, a clip (and RAWs): settings and exported floats must come back exactly, the originals byte for byte; also a
-second tab, forced zip64, cut and tampered files, and files that weren't kept. New per-image state outside `it.dev` belongs in
-`sessRec` and `sessGive` (js/17-session.js) as well as in the undo history; new `it.dev` keys need a line in `cleanDev` unless they are
-in `DEV_PARAMS`. A change that older versions can't read raises `SESS_FORMAT`.
+DPX, a sequence, a clip (and RAWs): settings and exported floats must come back exactly, the originals byte for byte, and no
+file may be copied into the browser's storage. Also: refused permission, moved files, a second tab, forced zip64, cut and
+tampered files, a browser without file links. The disk is the browser's private file system, with the pickers and permission
+answers faked, so try the real dialogs by hand in Chrome after changing them. New per-image state outside `it.dev` belongs in
+`sessRec` and `sessGive` (js/17-session.js) as well as in the undo history; new `it.dev` keys need a line in `cleanDev` unless they
+are in `DEV_PARAMS`. A change that older versions can't read raises `SESS_FORMAT`.

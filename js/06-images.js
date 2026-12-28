@@ -112,7 +112,7 @@ function buildStrip(){
     d.querySelector(".x").addEventListener("click",ev=>{ ev.stopPropagation(); const wasCur=i===cur; removeItem(i); if (items.length){ if (wasCur||cur>=items.length) select(Math.min(i,items.length-1)); else { if (i<cur) cur--; buildStrip(); } } });
     s.appendChild(d);
   });
-  const a=document.createElement("button"); a.className="addtile"; a.textContent="+ Add stills / clips"; a.addEventListener("click",()=>$("fileIn").click()); s.appendChild(a);
+  const a=document.createElement("button"); a.className="addtile"; a.textContent="+ Add stills / clips"; a.addEventListener("click",()=>pickFiles()); s.appendChild(a);
 }
 
 /* Built-in test still so the page opens working */

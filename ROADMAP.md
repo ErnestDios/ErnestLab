@@ -76,9 +76,10 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
 ## v1.11 Sessions ✅
-- [x] The session (original files, Development, EXR layer, frame rate, look, LUT) is kept in the browser (IndexedDB) and comes back after a reload; the next visit asks: go on, or start clean. Clear session empties it. One tab at a time keeps it
+- [x] The session (Development, EXR layer, frame rate, look, LUT, and links to the files) is remembered in the browser; nothing is copied. Coming back it asks: go on, or start clean. Clear session forgets it. One tab at a time
+- [x] Links need the File System Access API (Chrome / Edge on a computer); elsewhere the settings wait for the same files to be added again
+- [x] Find files: relink what was moved, by name and size, through a folder and its subfolders
 - [x] Save session / Open session: one `.ernestlab` file, an uncompressed zip (zip64 over 4 GB) with the originals and `session.json`, streamed, never whole in memory
-- [x] Files too big to keep (2 GB, 500 MB on phones) leave their settings, which return when the file is added again
 
 ## v1.10 Undo and redo ✅
 - [x] Every change to the look, the section switches, the LUT and each image's Development, EXR layer and frame rate; up to 200 steps, named in the tooltip and the message

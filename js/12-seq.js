@@ -155,6 +155,9 @@ function setSeqFps(it,fps){ const t=it.el.currentTime; it.fps=fps; it.duration=i
 
 /* folders dropped onto the window: walk them (the browser hands over only the top-level entries) */
 async function filesFromDrop(dt){
+  const linked=typeof dropLinks==="function" ? dropLinks(dt) : null, plain=filesFromEntries(dt); plain.catch(()=>{});   /* both at once: a drop can only be read inside its event */
+  return (linked && await linked) || plain; }
+async function filesFromEntries(dt){
   const items=[...(dt.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   if (!items.some(e=>e.isDirectory)) return [...dt.files];
   const out=[];

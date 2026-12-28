@@ -27,7 +27,7 @@ new MutationObserver(updTabDots).observe($("rack"),{subtree:true,attributes:true
 function mirror(src,fn){ new MutationObserver(fn).observe(src,{attributes:true,childList:true,characterData:true,subtree:true}); fn(); }
 mirror($("btnCompare"),()=>$("mCompare").classList.toggle("on",$("btnCompare").classList.contains("on")));
 mirror($("btnClear"),()=>{ const armed=$("btnClear").classList.contains("danger"); $("mClear").classList.toggle("danger",armed); $("mClear").firstElementChild.textContent=armed?"Tap again to clear":"Clear session"; });
-$("mAdd").addEventListener("click",()=>$("fileIn").click());
+$("mAdd").addEventListener("click",()=>pickFiles());
 $("mFs").addEventListener("click",()=>setFs(true));
 $("mCompare").addEventListener("click",()=>$("btnCompare").click());
 /* ⋯ menu */

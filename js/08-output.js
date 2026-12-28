@@ -278,7 +278,7 @@ $("btnCopy").addEventListener("click", async()=>{
 /* ---------------- Clear session ---------------- */
 const LUT_NOTE0=$("lutNote").textContent;
 async function clearSession(){
-  sessForget();   /* also what this browser keeps for next time */
+  sessForget();   /* also what this browser remembers for next time */
   for (const it of items.splice(0)) releaseItem(it);
   srcItem=null;
   cur=-1;
@@ -287,7 +287,7 @@ async function clearSession(){
   compare=false; split=-1; showOrig=false; clickOrig=false; $("btnCompare").classList.remove("on"); view.classList.remove("cmp"); if (viewChan) setChan(viewChan); updateBadge();
   const d=DEFAULT_LOOK; applyPreset(d,false); lookMix=1; buildPresetSelect(); $("preset").value="p:"+d; $("lookName").value="";
   syncUI(); await makeSample(); schedule(); histReset();   /* the images are gone: nothing left to go back to */
-  toast("Session cleared, also from this browser's storage. Saved looks are still in My looks.",3600);
+  toast("Session cleared and forgotten. Saved looks are still in My looks.",3600);
 }
 { const b=$("btnClear"); let armed=0;
   b.addEventListener("click",()=>{
