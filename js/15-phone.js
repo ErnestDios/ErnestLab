@@ -91,4 +91,4 @@ applyPhone(); setupHelp();
 { let r=""; try{ const x=gl.getExtension("WEBGL_debug_renderer_info"); r=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER); }catch(e){}
   $("aboutGpu").textContent=`Graphics: ${r||"unknown"} · ${hasFloat?"16-bit float":"8-bit fallback"} pipeline · ${gl.getParameter(gl.MAX_TEXTURE_SIZE)} px max.`; }
 setTimeout(()=>{ if (isPhone()) $("hint").classList.add("gone"); },7000);
-makeSample();
+const booted=makeSample();

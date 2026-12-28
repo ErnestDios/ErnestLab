@@ -108,11 +108,12 @@ function parseCube(text){
   if (!size || vals.length!==size*size*size*3) throw new Error("not a 3D .cube");
   return {size, data:new Float32Array(vals)};
 }
+const lutNoteFor=(name,size)=>`Loaded ${name} (${size}-point). It runs after the film curve and colour, blended by "External LUT". The exported .cube includes it.`;
 $("btnLut").addEventListener("click",()=>$("lutIn").click());
 $("lutIn").addEventListener("change", async ev=>{
   const f=ev.target.files[0]; if(!f) return; ev.target.value="";
   try{ const L=parseCube(await f.text()); if (lutTex) gl.deleteTexture(lutTex); lutTex=makeLutTex(L.size,L.data); lutSize=L.size; lutData=L.data; lut=f.name;
-    $("lutNote").textContent=`Loaded ${f.name} (${L.size}-point). It runs after the film curve and colour, blended by "External LUT". The exported .cube includes it.`; markChanged(); schedule(); toast("LUT loaded: "+f.name);
+    $("lutNote").textContent=lutNoteFor(f.name,L.size); markChanged(); schedule(); toast("LUT loaded: "+f.name);
   }catch(e){ toast("That file is not a 3D .cube LUT (1D LUTs are not supported)."); }
 });
 /* v1.8: what an exported .cube takes as input. The look is the same transform whichever is chosen; only the encoding of
@@ -231,6 +232,7 @@ async function loadLookFiles(files){
 const isJsonFile=f=>/\.json$/i.test(f.name)||f.type==="application/json";
 function handleDropped(fileList){
   if (exporting){ toast("Finish or cancel the export first, then add files."); return; }
+  const sess=[...fileList].find(isSessionFile); if (sess){ openSessionFile(sess); return; }
   const all=[...fileList], looks=all.filter(isJsonFile), imgs=all.filter(f=>!isJsonFile(f));
   if (looks.length) loadLookFiles(looks);
   if (imgs.length || !looks.length) addFiles(imgs);
@@ -276,6 +278,7 @@ $("btnCopy").addEventListener("click", async()=>{
 /* ---------------- Clear session ---------------- */
 const LUT_NOTE0=$("lutNote").textContent;
 async function clearSession(){
+  sessForget();   /* also what this browser keeps for next time */
   for (const it of items.splice(0)) releaseItem(it);
   srcItem=null;
   cur=-1;
@@ -284,7 +287,7 @@ async function clearSession(){
   compare=false; split=-1; showOrig=false; clickOrig=false; $("btnCompare").classList.remove("on"); view.classList.remove("cmp"); if (viewChan) setChan(viewChan); updateBadge();
   const d=DEFAULT_LOOK; applyPreset(d,false); lookMix=1; buildPresetSelect(); $("preset").value="p:"+d; $("lookName").value="";
   syncUI(); await makeSample(); schedule(); histReset();   /* the images are gone: nothing left to go back to */
-  toast("Session cleared. Saved looks are still in My looks.");
+  toast("Session cleared, also from this browser's storage. Saved looks are still in My looks.",3600);
 }
 { const b=$("btnClear"); let armed=0;
   b.addEventListener("click",()=>{

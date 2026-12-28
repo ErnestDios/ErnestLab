@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ernest Lab</title>
-<link rel="stylesheet" href="css/fonts.css?v=1.10.0">
-<link rel="stylesheet" href="css/app.css?v=1.10.0">
+<link rel="stylesheet" href="css/fonts.css?v=1.11.0">
+<link rel="stylesheet" href="css/app.css?v=1.11.0">
 </head>
 <body>
 <header>
@@ -20,7 +20,7 @@
   <button class="btn" id="btnCompare" title="Drag on the image to move the split (or hold Space to see the original)">Before / after</button>
   <button class="btn" id="btnZoom">Fit</button>
   <button class="btn" id="btnFs" title="Full screen: only the image (F; Esc to leave)">Full screen</button>
-  <button class="btn" id="btnClear" title="Remove all images, unload the LUT and reset the grade to the default look. Saved looks are kept.">Clear session</button>
+  <button class="btn" id="btnClear" title="Remove all images, also from this browser's storage, unload the LUT and reset the grade to the default look. Saved looks are kept.">Clear session</button>
   <button class="btn" id="btnAdd">Add images</button>
   <div class="mbar">
     <button class="ibtn" id="mAdd" aria-label="Add images" title="Add images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -28,7 +28,7 @@
     <button class="ibtn" id="mCompare" aria-label="Before / after" title="Before / after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 3v18"/><path d="M12 5h6.5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H12z" fill="currentColor" stroke="none" opacity=".35"/></svg></button>
     <button class="ibtn" id="mMore" aria-label="More" title="More" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
   </div>
-  <input type="file" id="fileIn" accept="image/*,video/*,.exr,.dpx,.cin,.mp4,.m4v,.mov,.webm,.mkv,.dng,.cr2,.cr3,.nef,.nrw,.arw,.sr2,.srf,.raf,.rw2,.rwl,.orf,.pef,.srw,.x3f,.3fr,.iiq,.erf,.mef,.mos,.kdc,.dcr,.mrw" multiple hidden>
+  <input type="file" id="fileIn" accept="image/*,video/*,.ernestlab,.exr,.dpx,.cin,.mp4,.m4v,.mov,.webm,.mkv,.dng,.cr2,.cr3,.nef,.nrw,.arw,.sr2,.srf,.raf,.rw2,.rwl,.orf,.pef,.srw,.x3f,.3fr,.iiq,.erf,.mef,.mos,.kdc,.dcr,.mrw" multiple hidden>
   <input type="file" id="lookIn" accept=".json,application/json" multiple hidden>
 </header>
 
@@ -117,6 +117,15 @@
       <button class="btn" id="btnCopy" hidden title="Copy the finished image, then paste it into X, LinkedIn, Slack…">Copy image</button>
     </div>
     <div class="note" id="dlNote">Exports render at full resolution. <b>Export all</b> renders every still and image sequence in the strip, each in the format above (<i>Same as source</i>: EXR stays EXR, DPX stays DPX, RAW becomes 16-bit TIFF), into a zip, or straight into a folder in Chrome / Edge. Clips export one at a time, as MP4.</div>
+  </div>
+  <div class="exportbox" id="sessBox" data-tab="export">
+    <div class="lbl">Session</div>
+    <div class="row">
+      <button class="btn" id="btnSaveSess" title="One file with the original images and videos and all their settings">Save session…</button>
+      <button class="btn" id="btnOpenSess" title="Open a saved session file (.ernestlab)">Open session…</button>
+      <input type="file" id="sessIn" hidden>
+    </div>
+    <div class="note" id="sessNote"></div>
   </div>
   <div id="groups"></div>
   <div class="exportbox" data-tab="color">
@@ -241,6 +250,8 @@
     <ul>
       <li><b>Measured film stocks</b> (the Measured groups in the look menu, or <b>Film stock</b> in Film curve): 41 real negatives, prints, slides and instant films, from 1950s Eastman Color to Vision3, Portra, Ektar, Velvia, Kodachrome and Tri-X. Each is computed from the manufacturer's datasheets (spectral sensitivity, characteristic curves, dye densities), the negative printed on its print stock or paper with the printer light timed for a neutral grey, slides projected. They take scene light, so <b>Exposure</b> moves you along the film's real curve, and each brings its own measured grain on its own gauge. Contrast, Roll-off and the gammas then tweak the stock's own curve (at zero you get exactly the measured film; <b>Back to measured</b> resets them, and the look menu shows <i>(edited)</i>); Black lift, White crush, Colour and a LUT work on top. <b>Printer lights</b> time the print as a lab did: Print density and Red / Green / Blue in printer points (12 ≈ 1 stop), the negative unchanged; B&amp;W prints have Density only, slides and instant film aren't printed, and <b>Mix</b> blends the stock in. With no stock, the same lights work on the by-eye curve as <b>Emulated</b> printer lights: each shifts its layer's exposure before the curve (1 point ≈ 1/7 stop, measured on the library's negatives), without a real print's tiny crosstalk. A stock loads the first time you pick it (about 200 kB), then works offline.</li>
       <li><b>Colour</b> (v1.7): <b>wheels</b> for Shadows, Midtones, Highlights and Print (drag the dot towards a colour; they move the tint, gamma and printer-light sliders, so the numbers stay there for precision), <b>Hue curves</b> (hue → hue, hue → saturation, eight colour points, brightness kept) and a <b>Channel mixer</b> in scene light, before the film. All saved in the look, the <code>.json</code> and the <code>.cube</code>. The tone curve stays per image, in Development.</li>
+      <li><b>Your session is kept</b> in this browser, on this device: images, videos, Development and look. A reload brings it back; next time you open Ernest Lab it asks whether to go on or start clean. <b>Clear session</b> removes everything from there. Nothing is uploaded.</li>
+      <li><b>Save session…</b> (Export) makes one <code>.ernestlab</code> file with the original images and videos and all their settings, to keep, move to another device or share; <b>Open session…</b> or dropping it on the image opens it. It is a plain zip: any zip program can take the originals out.</li>
       <li><b>Save look</b> keeps it in this browser under My looks.</li>
       <li>To move looks between devices: <b>Settings JSON</b>, <b>Load look…</b>, or drop a <code>.json</code> on the image.</li>
       <li><b>Grain stock</b> changes only the grain, independent of the colour look. <b>Measured</b> stocks take their grain from Kodak's datasheets (RMS granularity per colour layer) and hold it at any resolution; <b>Gauge</b> moves the emulsion to another film format. Emulsion layers fine-tune the red, green and blue grain.</li>
@@ -284,7 +295,7 @@
   <div class="card about">
     <h2 id="aboutTitle">Ernest Lab <span class="ver" id="aboutVer"></span></h2>
     <p>Film looks for digital stills: development, film-stock colour, lens, halation and three-layer emulsion grain, processed in scene-linear light in the order a lens and a negative would.</p>
-    <p><b>Private by design.</b> Everything runs in your browser with WebGL2. Your images never leave your device: Ernest Lab uploads nothing, has no account, no analytics and no tracking, and loads nothing from other sites. The page itself is hosted on GitHub Pages.</p>
+    <p><b>Private by design.</b> Everything runs in your browser with WebGL2. Your images never leave your device: Ernest Lab keeps your session in this browser's own storage until you clear it, uploads nothing, has no account, no analytics and no tracking, and loads nothing from other sites. The page itself is hosted on GitHub Pages.</p>
     <p class="k">Film stock names describe the stocks that inspired each look. Ernest Lab is not affiliated with or endorsed by any film manufacturer; the looks are original approximations, not measured profiles.</p>
     <p class="k" id="aboutGpu"></p>
     <p class="k">Measured stocks: computed with spectral_film_lut by Jan Lohse (MIT), from Kodak, Fujifilm, Agfa and Ilford datasheets; see <code>tools/stocks</code>.</p>
@@ -292,6 +303,13 @@
     <p class="k">Video: Mediabunny (MPL-2.0) over your browser's WebCodecs, and its ProRes decoder (MPL-2.0, TurboRes); see <code>video/README.md</code> in the repository.</p>
     <p class="k">An Ernest Studios app, made by Ernest Dios Viaplana. MIT License © 2026. Interface fonts: IBM Plex (SIL Open Font License). RAW decoding: LibRaw 0.22.1 (LGPL-2.1 / CDDL-1.0, © LibRaw LLC) with Little CMS (MIT), via libraw-wasm (ISC); see <code>raw/README.md</code> in the repository. OpenEXR decoding: the three.js EXRLoader (MIT, © three.js authors) with fflate (MIT); see <code>exr/README.md</code>. Large JPEG exports on phones: the jpeg-js encoder (BSD-3-Clause, © Adobe Systems, Andreas Ritter, Eugene Ware).</p>
     <div class="row"><a class="btn primary" id="aboutSupport" target="_blank" rel="noopener" hidden>☕ Buy me a coffee</a><a class="btn report" id="aboutReport" target="_blank" rel="noopener" title="Opens a new issue on GitHub with your app version, browser and graphics filled in">Report a problem</a><span class="spacer"></span><button class="btn" id="btnCloseAbout">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="sessModal" role="dialog" aria-modal="true" aria-labelledby="sessTitle">
+  <div class="card">
+    <h2 id="sessTitle"></h2>
+    <p class="sesstext" id="sessText"></p>
+    <div class="row wrap"><button class="btn primary" id="sessYes"></button><button class="btn" id="sessNo"></button></div>
   </div>
 </div>
 <div class="modal" id="jsonModal" role="dialog" aria-modal="true" aria-labelledby="jsonTitle">
@@ -311,31 +329,32 @@
   </div>
 </div>
 
-<script src="js/00-config.js?v=1.10.0"></script>
-<script src="js/01-development.js?v=1.10.0"></script>
-<script src="js/02-profiles.js?v=1.10.0"></script>
-<script src="js/03-measured.js?v=1.10.0"></script>
-<script src="js/03-stocks.js?v=1.10.0"></script>
-<script src="js/03-params.js?v=1.10.0"></script>
-<script src="js/04-panel.js?v=1.10.0"></script>
-<script src="js/04-colour.js?v=1.10.0"></script>
-<script src="js/05-gl.js?v=1.10.0"></script>
-<script src="js/06-images.js?v=1.10.0"></script>
-<script src="js/07-raw.js?v=1.10.0"></script>
-<script src="js/07-exr.js?v=1.10.0"></script>
-<script src="js/07-dpx.js?v=1.10.0"></script>
-<script src="js/08-encode.js?v=1.10.0"></script>
-<script src="js/08-output.js?v=1.10.0"></script>
-<script src="js/08-formats.js?v=1.10.0"></script>
-<script src="js/09-view.js?v=1.10.0"></script>
-<script src="js/10-boot.js?v=1.10.0"></script>
-<script src="js/11-curve-editor.js?v=1.10.0"></script>
-<script src="js/12-video.js?v=1.10.0"></script>
-<script src="js/12-vdec.js?v=1.10.0"></script>
-<script src="js/12-seq.js?v=1.10.0"></script>
-<script src="js/13-help.js?v=1.10.0"></script>
-<script src="js/14-report.js?v=1.10.0"></script>
-<script src="js/15-phone.js?v=1.10.0"></script>
-<script src="js/16-history.js?v=1.10.0"></script>
+<script src="js/00-config.js?v=1.11.0"></script>
+<script src="js/01-development.js?v=1.11.0"></script>
+<script src="js/02-profiles.js?v=1.11.0"></script>
+<script src="js/03-measured.js?v=1.11.0"></script>
+<script src="js/03-stocks.js?v=1.11.0"></script>
+<script src="js/03-params.js?v=1.11.0"></script>
+<script src="js/04-panel.js?v=1.11.0"></script>
+<script src="js/04-colour.js?v=1.11.0"></script>
+<script src="js/05-gl.js?v=1.11.0"></script>
+<script src="js/06-images.js?v=1.11.0"></script>
+<script src="js/07-raw.js?v=1.11.0"></script>
+<script src="js/07-exr.js?v=1.11.0"></script>
+<script src="js/07-dpx.js?v=1.11.0"></script>
+<script src="js/08-encode.js?v=1.11.0"></script>
+<script src="js/08-output.js?v=1.11.0"></script>
+<script src="js/08-formats.js?v=1.11.0"></script>
+<script src="js/09-view.js?v=1.11.0"></script>
+<script src="js/10-boot.js?v=1.11.0"></script>
+<script src="js/11-curve-editor.js?v=1.11.0"></script>
+<script src="js/12-video.js?v=1.11.0"></script>
+<script src="js/12-vdec.js?v=1.11.0"></script>
+<script src="js/12-seq.js?v=1.11.0"></script>
+<script src="js/13-help.js?v=1.11.0"></script>
+<script src="js/14-report.js?v=1.11.0"></script>
+<script src="js/15-phone.js?v=1.11.0"></script>
+<script src="js/16-history.js?v=1.11.0"></script>
+<script src="js/17-session.js?v=1.11.0"></script>
 </body>
 </html>

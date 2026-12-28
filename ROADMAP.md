@@ -75,12 +75,16 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v1.11 Sessions ✅
+- [x] The session (original files, Development, EXR layer, frame rate, look, LUT) is kept in the browser (IndexedDB) and comes back after a reload; the next visit asks: go on, or start clean. Clear session empties it. One tab at a time keeps it
+- [x] Save session / Open session: one `.ernestlab` file, an uncompressed zip (zip64 over 4 GB) with the originals and `session.json`, streamed, never whole in memory
+- [x] Files too big to keep (2 GB, 500 MB on phones) leave their settings, which return when the file is added again
+
 ## v1.10 Undo and redo ✅
 - [x] Every change to the look, the section switches, the LUT and each image's Development, EXR layer and frame rate; up to 200 steps, named in the tooltip and the message
 - [x] Ctrl / ⌘ Z, with Shift (or Ctrl+Y) to redo; buttons in the header, floating on the picture on phones
 - [x] One drag or held key is one step; undoing Development of another image shows that image; undoes deleting a look
 - [ ] Removing an image can't be undone yet
-- [ ] Next: keep the session (images, look, Development) through a reload
 
 ## v1.9 Performance, same pixels ✅
 - [x] Render cache: zoom, pan, before / after and channels redraw one pass; look controls start after the grain (`stage` in js/05-gl.js)

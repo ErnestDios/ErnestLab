@@ -48,7 +48,7 @@ const DEF_GROUP=Object.fromEntries(GROUPS.flatMap(g=>g.params.map(p=>[p[0],[g.ti
 function histCommit(){
   clearTimeout(histT); histT=0; const now=histSnap();
   if (histCur && histDiffers(histCur,now)){ histPast.push({before:histCur, after:now, label:histLabel(histCur,now)}); if (histPast.length>HIST_MAX) histPast.shift(); histNext=[]; }
-  histCur=now; histUI(); }
+  histCur=now; histUI(); if (typeof sessTick==="function") sessTick(); }
 function histTick(){ if (!histCur) return; clearTimeout(histT); histT=setTimeout(()=>{ if (histHeld.size) histTick(); else histCommit(); },180); }
 function histReset(){ clearTimeout(histT); histT=0; histPast=[]; histNext=[]; histCur=histSnap(); histUI(); }
 /* ---- going back and forth ---- */

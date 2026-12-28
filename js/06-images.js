@@ -50,9 +50,18 @@ async function loadSource(it,stale){
 }
 
 
+/* one file → one item, by its kind (also used to bring back a session, js/17-session.js) */
+const openerFor=f=>DPX_EXT.test(f.name)?dpxProbe : VID_EXT.test(f.name)||f.type.startsWith("video/")?vidProbe : EXR_EXT.test(f.name)?exrProbe : RAW_EXT.test(f.name)?rawProbe : imgProbe;
+async function imgProbe(f){
+  let bmp=await createImageBitmap(f,{imageOrientation:"from-image",premultiplyAlpha:"none",colorSpaceConversion:"none"});
+  if (bmp.width>MAXTEX||bmp.height>MAXTEX){ const s=MAXTEX/Math.max(bmp.width,bmp.height), big=bmp; bmp=await createImageBitmap(big,{resizeWidth:Math.floor(big.width*s),resizeHeight:Math.floor(big.height*s),resizeQuality:"high"}); big.close(); toast(`${f.name} was scaled to ${bmp.width}×${bmp.height}, the largest this GPU handles.`); }
+  return {name:f.name.replace(/\.[^.]+$/,""), bmp, w:bmp.width, h:bmp.height, url:URL.createObjectURL(f), file:f, png16:/\.png$/i.test(f.name) && (await pngBits(f))===16};
+}
 let adding=0;   /* v1.8.1: files being opened; an export waits for them (js/08-output.js withLock) */
 async function addFiles(files){
   if (exporting){ toast("Finish or cancel the export first, then add files."); return; }
+  files=[...files]; if (typeof sessReady!=="undefined") await sessReady;   /* the last session first (js/17-session.js) */
+  const sess=files.find(isSessionFile); if (sess){ openSessionFile(sess); return; }
   adding++; try{ await addFilesRun(files); } finally{ adding--; }
 }
 async function addFilesRun(files){
@@ -61,37 +70,14 @@ async function addFilesRun(files){
   let first=-1;
   /* v1.3: numbered frames → one clip each */
   const {seqs,rest:list}=groupSequences(list0);
+  const add=it=>{ items.push(it); if (first<0) first=items.length-1; if (typeof sessMatch==="function") sessMatch(it); };   /* a file the last session was missing gets its settings back */
   for (const g of seqs){
-    try{ toast(`Reading ${g.frames.length} frames…`,1500); items.push(await seqProbe(g)); if (first<0) first=items.length-1; }
+    try{ toast(`Reading ${g.frames.length} frames…`,1500); add(await seqProbe(g)); }
     catch(err){ console.error(err); toast(`Could not open the sequence ${g.prefix}…: ${String(err.message||err).slice(0,90)}`,4200); }
   }
   for (const f of list){
-    if (DPX_EXT.test(f.name)){
-      try{ toast(`Reading ${f.name}…`,1500); items.push(await dpxProbe(f)); if (first<0) first=items.length-1; }
-      catch(err){ console.error(err); toast(`Could not open ${f.name}: ${String(err.message||err).slice(0,90)}`,4200); }
-      continue;
-    }
-    if (VID_EXT.test(f.name)||f.type.startsWith("video/")){
-      try{ toast(`Opening ${f.name}…`,1500); items.push(await vidProbe(f)); if (first<0) first=items.length-1; }
-      catch(err){ console.error(err); toast(String(err.message||err),4200); }
-      continue;
-    }
-    if (EXR_EXT.test(f.name)){
-      try{ toast(`Reading ${f.name}…`,1500); const it=await exrProbe(f); items.push(it); if (first<0) first=items.length-1; }
-      catch(err){ console.error(err); toast(`Could not open ${f.name} as EXR: ${String(err.message||err).slice(0,90)}`,4200); }
-      continue;
-    }
-    if (RAW_EXT.test(f.name)){
-      try{ toast(`Reading ${f.name}…`,1500); const it=await rawProbe(f); items.push(it); if (first<0) first=items.length-1; }
-      catch(err){ console.error(err); toast(`Could not open ${f.name} as RAW: ${String(err.message||err).slice(0,90)}`,4200); }
-      continue;
-    }
-    try{
-      let bmp=await createImageBitmap(f,{imageOrientation:"from-image",premultiplyAlpha:"none",colorSpaceConversion:"none"});
-      if (bmp.width>MAXTEX||bmp.height>MAXTEX){ const s=MAXTEX/Math.max(bmp.width,bmp.height), big=bmp; bmp=await createImageBitmap(big,{resizeWidth:Math.floor(big.width*s),resizeHeight:Math.floor(big.height*s),resizeQuality:"high"}); big.close(); toast(`${f.name} was scaled to ${bmp.width}×${bmp.height}, the largest this GPU handles.`); }
-      items.push({name:f.name.replace(/\.[^.]+$/,""), bmp, w:bmp.width, h:bmp.height, url:URL.createObjectURL(f), file:f, png16:/\.png$/i.test(f.name) && (await pngBits(f))===16});
-      if (first<0) first=items.length-1;
-    }catch(err){ toast(`Could not open ${f.name}.`); }
+    try{ if (openerFor(f)!==imgProbe) toast(`Reading ${f.name}…`,1500); add(await openerFor(f)(f)); }
+    catch(err){ console.error(err); const why=String(err.message||err); toast(openerFor(f)===vidProbe ? why : openerFor(f)===imgProbe ? `Could not open ${f.name}.` : `Could not open ${f.name}: ${why.slice(0,90)}`,4200); }
   }
   if (items.length && items[0].sample && items.length>1){ removeItem(0); first=Math.max(0,first-1); }
   buildStrip(); if (first>=0) select(first);
@@ -114,6 +100,7 @@ function removeItem(i){
   if (cur>=items.length) cur=items.length-1;
 }
 function buildStrip(){
+  if (typeof sessTick==="function") sessTick();
   const s=$("strip"); s.innerHTML="";
   items.forEach((it,i)=>{
     const d=document.createElement("div"); d.className="thumb"+(i===cur?" sel":"")+(it.video?" vid":""); d.tabIndex=0; d.setAttribute("role","button"); d.setAttribute("aria-label","Show "+it.name);
