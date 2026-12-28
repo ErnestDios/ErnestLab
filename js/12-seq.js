@@ -150,7 +150,8 @@ function seqSync(){
   if (!SEQ_FPS.includes(it.fps)){ const o=document.createElement("option"); o.value=it.fps; o.textContent=+it.fps.toFixed(3); sel.appendChild(o); }
   sel.value=String(it.fps);
 }
-$("seqFps").addEventListener("change",()=>{ const it=items[cur]; if (!it||!it.seq) return; const t=it.el.currentTime; it.fps=+$("seqFps").value; it.duration=it.el.duration; it.el.idx=Math.min(it.frames.length-1,Math.round(t*it.fps)); vidUI(); updMeta(); });
+$("seqFps").addEventListener("change",()=>{ const it=items[cur]; if (it&&it.seq) setSeqFps(it,+$("seqFps").value); });
+function setSeqFps(it,fps){ const t=it.el.currentTime; it.fps=fps; it.duration=it.el.duration; it.el.idx=Math.min(it.frames.length-1,Math.round(t*fps)); if (items[cur]===it){ vidUI(); updMeta(); seqSync(); } }
 
 /* folders dropped onto the window: walk them (the browser hands over only the top-level entries) */
 async function filesFromDrop(dt){

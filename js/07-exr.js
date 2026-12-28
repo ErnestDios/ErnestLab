@@ -118,8 +118,12 @@ function exrSync(){
 }
 function buildExrRows(){
   const sel=$("devInCS"); if (!sel) return;
-  sel.addEventListener("change",()=>{ setDev("inCS",sel.value); const it=items[cur]; if (it&&it.exr&&exrCache&&exrCache.it===it) exrPrepare(it,exrCache.r).then(buildStrip);
-    if (it&&it.dpx&&dpxCache&&dpxCache.it===it) codePrepare(it,dpxCache.r).then(buildStrip); });
-  $("devLayer").addEventListener("change",async()=>{ const it=items[cur]; if (!it) return; it.layer=$("devLayer").value; srcItem=null;
-    if (await ensureSource(cur) && exrCache && exrCache.it===it){ await exrPrepare(it,exrCache.r); buildStrip(); syncDev(); schedule(); } });
+  sel.addEventListener("change",()=>{ setDev("inCS",sel.value); inCsThumb(items[cur]); });
+  $("devLayer").addEventListener("change",()=>{ const it=items[cur]; if (it) setLayer(it,$("devLayer").value); });
 }
+/* the thumbnail and histogram follow the input colour (while the decoded file is at hand) */
+function inCsThumb(it){ if (it&&it.exr&&exrCache&&exrCache.it===it) exrPrepare(it,exrCache.r).then(buildStrip);
+  if (it&&it.dpx&&dpxCache&&dpxCache.it===it) codePrepare(it,dpxCache.r).then(buildStrip); }
+/* another layer of a multi-layer EXR; one that isn't on screen decodes it when it is shown */
+async function setLayer(it,layer){ it.layer=layer; if (srcItem===it) srcItem=null; if (items[cur]!==it) return;
+  if (await ensureSource(cur) && exrCache && exrCache.it===it){ await exrPrepare(it,exrCache.r); buildStrip(); syncDev(); schedule(); } }

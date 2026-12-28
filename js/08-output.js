@@ -283,7 +283,7 @@ async function clearSession(){
   for (const id in bypass) if (bypass[id]) setBypass(id,false);
   compare=false; split=-1; showOrig=false; clickOrig=false; $("btnCompare").classList.remove("on"); view.classList.remove("cmp"); if (viewChan) setChan(viewChan); updateBadge();
   const d=DEFAULT_LOOK; applyPreset(d,false); lookMix=1; buildPresetSelect(); $("preset").value="p:"+d; $("lookName").value="";
-  syncUI(); await makeSample(); schedule();
+  syncUI(); await makeSample(); schedule(); histReset();   /* the images are gone: nothing left to go back to */
   toast("Session cleared. Saved looks are still in My looks.");
 }
 { const b=$("btnClear"); let armed=0;

@@ -671,7 +671,7 @@ function zoomAt(z,cx,cy){ const r=canvas.getBoundingClientRect(); if (cx==null){
 const zoom100=()=>TW/Math.max(1,canvas.width);
 function zoomToggle(cx,cy){ if (vz>1.001){ vz=1; vcx=vcy=0.5; updZoomUI(); schedule(); } else zoomAt(zoom100(),cx,cy); }
 let renderClean=false, rafId=0;
-function schedule(){ editStamp++; if (rafId) return; rafId=requestAnimationFrame(()=>{ rafId=0; render(); }); }
+function schedule(){ editStamp++; if (typeof histTick==="function") histTick(); if (rafId) return; rafId=requestAnimationFrame(()=>{ rafId=0; render(); }); }
 
 /* ---- v1.8.1: the browser can take the graphics away (driver reset, a phone short of memory, a long sleep) ----
    Everything on the GPU is gone then, and the view stayed black for good. Images, looks and Development live in normal

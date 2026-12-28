@@ -61,3 +61,8 @@ any change to `render()`, to what a control feeds, or to how a source texture is
 A new look control that acts after the grain belongs in `LOOK_ONLY`; one that isn't listed is only slower, never wrong.
 v1.9.0 against v1.8.1: 48 renders byte-identical; JPEG, PNG 8 / 16, WebP, TIFF, EXR and Cineon exports of two looks hold the
 same picture data.
+
+**Undo (v1.10):** `python undo_check.py [edits] [seed]` checks steps with a real mouse and keyboard, then makes random edits,
+undoes them all and redoes them all: settings and exported floats must match at every step. Undo compares the whole state at the end
+of a gesture (`histSnap` in js/16-history.js), so a new slider or menu is covered by itself; new per-image state outside `it.dev`
+has to be added to `histSnap`, `histItems` and `histApply`.

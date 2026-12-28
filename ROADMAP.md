@@ -75,6 +75,13 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v1.10 Undo and redo ✅
+- [x] Every change to the look, the section switches, the LUT and each image's Development, EXR layer and frame rate; up to 200 steps, named in the tooltip and the message
+- [x] Ctrl / ⌘ Z, with Shift (or Ctrl+Y) to redo; buttons in the header, floating on the picture on phones
+- [x] One drag or held key is one step; undoing Development of another image shows that image; undoes deleting a look
+- [ ] Removing an image can't be undone yet
+- [ ] Next: keep the session (images, look, Development) through a reload
+
 ## v1.9 Performance, same pixels ✅
 - [x] Render cache: zoom, pan, before / after and channels redraw one pass; look controls start after the grain (`stage` in js/05-gl.js)
 - [x] Graphics memory: one shared blur scratch per level, nothing kept that the look doesn't use, blur levels freed at rest (24 MP on Night 800T: 1.75 GB → 1.3 GB working, 0.48 GB at rest)
