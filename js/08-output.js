@@ -75,8 +75,6 @@ $("btnExportAll").addEventListener("click", async()=>{
   try{ await exportMany(list,$("fmt").value,null,`ernest_lab_${slug(presetName)}.zip`); } finally{ btn.disabled=false; }
 });
 /* store-only zip */
-const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
-function crc32(d){ let c=0xFFFFFFFF; for(let i=0;i<d.length;i++) c=CRC[(c^d[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
 function makeZip(files){
   const enc=new TextEncoder(); const parts=[]; const central=[]; let off=0;
   for (const f of files){

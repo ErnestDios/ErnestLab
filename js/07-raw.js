@@ -78,7 +78,16 @@ async function rawProbe(f){
   });
 }
 /* full decode → RGBA16F data, scaled by the base exposure */
+/* v1.9: the last decoded RAWs stay in memory (8 bytes a pixel), so going back to one doesn't develop it again. About three
+   24 MP files on a computer, one on a phone or a device with little memory. */
+const RAW_KEEP=(navigator.deviceMemory||8)>=8 && !matchMedia("(pointer: coarse)").matches ? 6e8 : 2e8;
+let rawKept=[];
+function rawKeep(it,hl,r){ rawForget(it); if (r.data.byteLength>RAW_KEEP) return; rawKept.push({it,hl,r}); let n=rawKept.reduce((a,k)=>a+k.r.data.byteLength,0);
+  while (n>RAW_KEEP) n-=rawKept.shift().r.data.byteLength; }
+function rawForget(it){ rawKept=rawKept.filter(k=>k.it!==it); }
 async function rawDecode(it,skip){
+  const want=(it.dev&&it.dev.rawHL)|0, hit=rawKept.find(k=>k.it===it && k.hl===(RAW_HL[want]?want:0));
+  if (hit){ rawKept.push(...rawKept.splice(rawKept.indexOf(hit),1)); it.decHL=hit.hl; return hit.r; }
   return rawJob(async()=>{
     if (skip && skip()) return null;   /* v1.8.1: another image was picked while this one waited in the queue */
     const lr=await rawLib();
@@ -131,7 +140,7 @@ async function rawDecode(it,skip){
         x.putImageData(im,0,0); it.url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,"image/jpeg",0.85))); buildStrip();
       }
       if (half) toast(`${it.name} was decoded at half size (${W}×${H}), the largest this GPU handles.`);
-      return {W,H,data:out};
+      const res={W,H,data:out}; if (items.includes(it)) rawKeep(it,hl,res); return res;
     } finally { lr.dispose(); }
   });
 }

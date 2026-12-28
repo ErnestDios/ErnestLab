@@ -48,8 +48,6 @@ function exrRun(buf,layer){ return new Promise((res,rej)=>{
   w.onmessage=e=>{ w.terminate(); e.data.error?rej(new Error(e.data.error)):res(e.data); };
   w.onerror=e=>{ w.terminate(); rej(new Error(e.message||"EXR worker failed")); };
   w.postMessage({buf,layer,maxTex:MAXTEX},[buf]); }); }
-const h2f=(()=>{ const t=new Float32Array(65536); for (let h=0;h<65536;h++){ const s=h&0x8000?-1:1, e=(h>>10)&31, m=h&1023;
-  t[h]= e===0? s*m*Math.pow(2,-24) : e===31? (m?0:s*65504) : s*Math.pow(2,e-15)*(1+m/1024); } return t; })();
 async function exrDecodeRaw(it){
   if (exrCache && exrCache.it===it && exrCache.layer===it.layer) return exrCache.r;
   const r=await exrRun(await it.file.arrayBuffer(), it.layer??null);

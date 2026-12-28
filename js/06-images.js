@@ -2,7 +2,7 @@
    Classic script (not a module): files load in order from index.html and share one global scope. */
 "use strict";
 /* ---------------- Images ---------------- */
-const items=[]; let cur=-1, srcItem=null; let srcTex=null, srcW=0, srcH=0, srcXfer=0, srcMip=false;   /* srcXfer: 0 = sRGB-encoded 8-bit, 1 = scene-linear (RAW, later) */
+const items=[]; let cur=-1, srcItem=null; let srcTex=null, srcW=0, srcH=0, srcXfer=0, srcMip=false, srcVer=0;   /* srcXfer: 0 = sRGB-encoded 8-bit, 1 = scene-linear (RAW, later) */
 function uploadSource(bmp,isRaw){
   srcItem=null; if (srcTex) gl.deleteTexture(srcTex);
   srcTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,srcTex);
@@ -12,7 +12,7 @@ function uploadSource(bmp,isRaw){
     if (bmp.videoWidth) bmp={width:bmp.videoWidth,height:bmp.videoHeight}; else if (bmp.displayWidth) bmp={width:bmp.displayWidth,height:bmp.displayHeight}; }
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  srcW=bmp.width; srcH=bmp.height; srcMip=false;
+  srcW=bmp.width; srcH=bmp.height; srcMip=false; srcVer++;
 }
 
 
@@ -105,7 +105,7 @@ async function select(i){
 function releaseItem(it){
   if (it.url && !it.sample) URL.revokeObjectURL(it.url); vidRelease(it);
   if (it.bmp && it.bmp.close) it.bmp.close();
-  if (exrCache && exrCache.it===it) exrCache=null; if (dpxCache && dpxCache.it===it) dpxCache=null;
+  rawForget(it); if (exrCache && exrCache.it===it) exrCache=null; if (dpxCache && dpxCache.it===it) dpxCache=null;
 }
 function removeItem(i){
   releaseItem(items[i]);

@@ -141,6 +141,7 @@ js/06-images.js       the source image: upload, loading files, select / remove, 
 js/07-raw.js          RAW decoding (LibRaw in ./raw/)
 js/07-exr.js          OpenEXR: decoding (three.js EXRLoader in ./exr/), input colour spaces, layers
 js/07-dpx.js          DPX / Cineon stills (reader in ./dpx/), scan input colour, decoder worker pool
+js/08-encode.js       the file encoders (PNG 16, TIFF 16, DPX, Cineon, OpenEXR); also runs as a worker
 js/08-formats.js      export formats (PNG 16, TIFF 16, DPX, Cineon, OpenEXR, same as source), names, folder / zip output
 js/08-output.js       export, LUT in / out, looks and JSON, share / copy, clear session
 js/09-view.js         viewer interactions, channels, before / after, resizable panel

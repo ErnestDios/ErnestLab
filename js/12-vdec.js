@@ -203,7 +203,7 @@ async function decUploadOne(s,it,stale){
       gl.uniform1i(u.uPremul, vidSpace(it,it.dev||DEV0).xfer===0?1:0);
       gl.uniform2i(u.uSub,f.s[0],f.s[1]); gl.uniform2i(u.uSize,vw,vh); gl.uniform2i(u.uVis,0,0);
       gl.uniform1f(u.uScale,Math.pow(2,f.b-8)); gl.uniform1f(u.uShift,f.shift||0); gl.uniform3f(u.uK,k[0],k[1],1-k[0]-k[1]);
-      gl.drawArrays(gl.TRIANGLES,0,3); srcMip=false;
+      gl.drawArrays(gl.TRIANGLES,0,3); srcMip=false; srcVer++;
       return "yuv";
     }catch(e){ console.warn("YUV upload failed, using the browser's RGB:",e); }
   }
@@ -212,7 +212,7 @@ async function decUploadOne(s,it,stale){
   const vf=s.toVideoFrame(); const ow=vf.displayWidth, oh=vf.displayHeight;
   if (!rgbTmp || rgbTmp.w!==ow || rgbTmp.h!==oh){ if (rgbTmp) gl.deleteTexture(rgbTmp.tex); rgbTmp={tex:mkTex(ow,oh,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE),w:ow,h:oh}; }
   bindTex(15,rgbTmp.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,vf); vf.close();
-  decEnsureSrc(ow,oh); pass(P.copy,{tex:rgbTmp.tex},{fb:yuvFB,w:ow,h:oh}); srcMip=false;
+  decEnsureSrc(ow,oh); pass(P.copy,{tex:rgbTmp.tex},{fb:yuvFB,w:ow,h:oh}); srcMip=false; srcVer++;
   return "rgb";
 }
 function compileFS(src){ const p=gl.createProgram();
@@ -228,7 +228,7 @@ function decEnsureSrc(w,h){
   srcTex=mkTex(w,h,hasFloat?gl.RGBA16F:gl.RGBA8,gl.RGBA,hasFloat?gl.HALF_FLOAT:gl.UNSIGNED_BYTE); srcTex._dec=true;
   if (!yuvFB) yuvFB=gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER,yuvFB); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,srcTex,0);
-  srcW=w; srcH=h; srcMip=false;
+  srcW=w; srcH=h; srcMip=false; srcVer++;
 }
 /* make a decoded clip the source (from ensureSource) */
 async function decSource(it,stale){

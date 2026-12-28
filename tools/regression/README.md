@@ -54,3 +54,10 @@ stock isn't loaded. v1.8.0 against v1.8.1, 8 looks (4 by eye, 4 measured), 48 re
 isolated page starts its decoder workers (v1.7.3), and the v1.8.1 list (picking another image during a decode, clicks during
 Export all, `.cube` without its stock, size estimate, file names, memory, graphics reset, the offline page). On v1.8.0 it
 fails 10 of its 12 checks.
+
+**Render cache (v1.9):** `python cache_check.py [edits] [seed]` makes random edits and compares the cached picture with a
+full redraw after each one, on screen and in the exported floats, bit for bit: 0 mismatches in 460 edits (two seeds). Run it after
+any change to `render()`, to what a control feeds, or to how a source texture is uploaded (every upload must bump `srcVer`).
+A new look control that acts after the grain belongs in `LOOK_ONLY`; one that isn't listed is only slower, never wrong.
+v1.9.0 against v1.8.1: 48 renders byte-identical; JPEG, PNG 8 / 16, WebP, TIFF, EXR and Cineon exports of two looks hold the
+same picture data.

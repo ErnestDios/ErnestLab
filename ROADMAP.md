@@ -75,6 +75,13 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v1.9 Performance, same pixels ✅
+- [x] Render cache: zoom, pan, before / after and channels redraw one pass; look controls start after the grain (`stage` in js/05-gl.js)
+- [x] Graphics memory: one shared blur scratch per level, nothing kept that the look doesn't use, blur levels freed at rest (24 MP on Night 800T: 1.75 GB → 1.3 GB working, 0.48 GB at rest)
+- [x] High-bit encoders in a worker, read-back as half floats, no screen redraws during a batch
+- [x] The last decoded RAWs stay in memory
+- [x] `tools/regression/cache_check.py`: random edits, cached against full renders, bit for bit
+
 ## v1.8.1 Exports you can trust ✅
 - [x] Picking another image while a RAW / EXR / DPX decodes no longer leaves the wrong picture on screen and in the export
 - [x] During Export all, frame and video exports, the strip and controls rest, so nothing changes the files being written; unreadable files are named at the end

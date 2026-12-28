@@ -3,7 +3,7 @@
 "use strict";
 /* ---------------- WebGL ---------------- */
 const canvas=$("gl");
-const gl=canvas.getContext("webgl2",{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:false,alpha:false});
+const gl=canvas.getContext("webgl2",{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:false,alpha:false,powerPreference:"high-performance"});   /* v1.9: ask for the fast GPU on laptops with two */
 if (!gl){ document.body.innerHTML='<p style="padding:24px">This browser has no WebGL2, which Ernest Lab needs. Try a recent Chrome, Edge, Firefox or Safari.</p>'; throw new Error("no webgl2"); }
 const hasFloat = !!gl.getExtension("EXT_color_buffer_float");
 const MAXTEX = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));   /* v1.6.1: a frame must also fit one viewport (some phone GPUs: textures bigger than viewports) */
@@ -335,12 +335,13 @@ let T=null, TW=0, TH=0;
 function ensureTargets(w,h){
   if (T && TW===w && TH===h) return;
   if (T) for (const k in T) freeTarget(T[k]);
-  T={ A:mkTarget(w,h), B:mkTarget(w,h),   /* A: scene-linear, then the graded display image; B: after optics */
-      b2a:mkTarget(w/2,h/2), b2b:mkTarget(w/2,h/2),
-      b4a:mkTarget(w/4,h/4), b4b:mkTarget(w/4,h/4),
-      b8a:mkTarget(w/8,h/8), b8b:mkTarget(w/8,h/8) };
+  T={ A:mkTarget(w,h), B:mkTarget(w,h) };   /* A: scene-linear, then the graded display image; B: after optics */
   TW=w; TH=h;
 }
+/* targets of the threshold halation / bloom, made when a look uses it */
+function eyeTargets(on){ if (on===!!T.b2a) return;
+  if (on) for (const n of [2,4,8]) for (const s of "ab") T["b"+n+s]=mkTarget(TW/n,TH/n);
+  else for (const k in T) if (k!=="A"&&k!=="B"){ freeTarget(T[k]); delete T[k]; } }
 function bindTex(unit,tex,target=gl.TEXTURE_2D){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(target,tex); }
 function drawTo(target,prog,setup){
   gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.fb:null);
@@ -513,18 +514,20 @@ function halPhys(e,outW,outH){
 /* Gaussian blur of the scene at any size: a 2×2-averaged pyramid of the scene-linear image, then the 9-tap blur
    at the level that keeps tap spacing under ~1.5 texels (extra passes beyond the last level add in quadrature). */
 let PT={};
+const lvlUsed=new Set();   /* v1.9: levels this frame asked for; the others are freed */
 function lvlTarget(name,L){
-  const W=Math.max(1,Math.round(TW/L)), H=Math.max(1,Math.round(TH/L)); let t=PT[name];
-  if (!t||t.a.w!==W||t.a.h!==H){ if (t){ freeTarget(t.a); freeTarget(t.b); } t=PT[name]={a:mkTarget(W,H),b:mkTarget(W,H)}; }
+  const W=Math.max(1,Math.round(TW/L)), H=Math.max(1,Math.round(TH/L)); lvlUsed.add(name); let t=PT[name];
+  if (!t||t.w!==W||t.h!==H){ if (t) freeTarget(t); t=PT[name]=mkTarget(W,H); }
   return t;
 }
+function lvlSweep(){ for (const k in PT) if (!lvlUsed.has(k)){ freeTarget(PT[k]); delete PT[k]; } }   /* what this look no longer needs */
 const LEVELS=[2,4,8,16,32];
 const pyrKey={};
 function ensurePyramid(clip,pre="d"){ if (pyrKey[pre]!==renderSerial){ buildPyramid(clip,pre); pyrKey[pre]=renderSerial; } }
 /* the frame's average light: keep halving the smallest pyramid level down to 1×1 (glare) */
 let AVG=[];
 function avgTarget(){
-  let src=PT.d32.a, w=src.w, h=src.h, i=0;
+  let src=PT.d32, w=src.w, h=src.h, i=0;
   while (w>1||h>1){ w=Math.max(1,Math.ceil(w/2)); h=Math.max(1,Math.ceil(h/2));
     let t=AVG[i]; if (!t||t.w!==w||t.h!==h){ if (t) freeTarget(t); t=AVG[i]=mkTarget(w,h); }
     pass(P.copy,src,t); src=t; i++; }
@@ -533,7 +536,7 @@ function avgTarget(){
 function buildPyramid(clip,pre="d"){
   let src=T.A;
   for (const L of LEVELS){ const t=lvlTarget(pre+L,L);
-    if (L===2&&clip>0) pass(P.expand,src,t.a,u=>gl.uniform1f(u.uClip,clip)); else pass(P.copy,src,t.a); src=t.a; }
+    if (L===2&&clip>0) pass(P.expand,src,t,u=>gl.uniform1f(u.uClip,clip)); else pass(P.copy,src,t); src=t; }
 }
 function blurAt(sigma,name,clip,pyr="d"){
   ensurePyramid(clip,pyr);
@@ -543,32 +546,43 @@ function blurAt(sigma,name,clip,pyr="d"){
   let L=lv.find(l=>sigma/(1.69*l)<=1.5) || 32;
   const pre=(fine?0.41:0.6)*(L>1?L:0), need=Math.sqrt(Math.max(sigma*sigma-pre*pre,0))/L;
   const k=Math.max(1,Math.ceil(Math.pow(need/(1.69*1.5),2))), step=need/(1.69*Math.sqrt(k));
-  const o=lvlTarget(name,L); pass(P.copy,L===1?T.A:PT[pyr+L].a,o.a);
-  if (step>0.05) for (let i=0;i<k;i++) blur2(o.a,o.b,step);
-  return o.a;
+  const o=lvlTarget(name,L); pass(P.copy,L===1?T.A:PT[pyr+L],o);
+  if (step>0.05){ const tmp=lvlTarget("tmp"+L,L); for (let i=0;i<k;i++) blur2(o,tmp,step); }   /* one scratch per level, shared */
+  return o;
 }
 let renderSerial=0;
 /* ---- the render pipeline, the viewer (screen-sized canvas, zoom), scheduling ---- */
 let showOrig=false, split=-1, compare=false, viewChan=0;
-function render(){
+/* v1.9: what the stages hold. T.B (after the optics and grain) depends on the source, Development and every control up to the grain;
+   T.A (the graded picture) also on the look. Zoom, pan, before / after and channels only redraw the last pass. */
+const LOOK_ONLY=new Set(["con","roll","fade","crush","sat","gR","gG","gB","shHue","shAmt","hiHue","hiAmt","lutMix","stock","plD","plR","plG","plB",...HC_HUES.flatMap((_,i)=>["hh"+i,"hs"+i])]);
+let stage=null, stageOff=false;   /* stageOff: redraw everything (tools/regression/cache_check.py) */
+let restT=0;   /* the blur levels only feed T.B: at rest, give their memory back */
+function restLater(){ clearTimeout(restT); restT=setTimeout(()=>{ lvlUsed.clear(); lvlSweep(); for (const t of AVG) freeTarget(t); AVG=[]; },1500); }
+function render(gradedOnly){   /* gradedOnly: up to the graded picture in T.A, nothing on screen (js/08-formats.js renderFloat) */
   if (!srcTex || gl.isContextLost()) return;
   renderSerial++;
   const e=effective();
   const cr=cropRect(curDev(),srcW,srcH), outW=cr.W, outH=cr.H;
   const scr=screenView(), fd=scr?fitDims(outW,outH):null, cw=scr?fd.dw:outW, ch=scr?fd.dh:outH;
   const off=renderClean&&finalTo;   /* v1.6.1: an export read back from a full-size target leaves the on-screen canvas alone */
-  if (!off){ if (scr){ canvas.style.width=fd.cw+"px"; canvas.style.height=fd.ch+"px"; } else if (canvas.style.width){ canvas.style.width=canvas.style.height=""; }
+  if (!off && gradedOnly!==true){ if (scr){ canvas.style.width=fd.cw+"px"; canvas.style.height=fd.ch+"px"; } else if (canvas.style.width){ canvas.style.width=canvas.style.height=""; }
     if (canvas.width!==cw||canvas.height!==ch){ canvas.width=cw; canvas.height=ch; } }
   const vk=outW+"x"+outH+":"+cur; if (vk!==viewKey){ viewKey=vk; vz=1; vcx=vcy=0.5; updZoomUI(); }
   ensureTargets(outW,outH);
-  /* 1-2 scene-linear */
   if (srcItem && (srcItem.video||srcItem.dpx)) srcXfer=srcSpaceOf(srcItem).xfer;   /* v1.2/1.3: a clip's or scan's transfer (0 = video as sRGB, as before) */
+  const dv=bypass.dev?null:curDev(), stk=e.stock&&stockFor(e.stock);
+  const kO=JSON.stringify([srcVer,srcXfer,srcInMat(),cr,grainFrame,dv,dv&&profileFor(items[cur],dv),Object.keys(e).filter(k=>!LOOK_ONLY.has(k)).map(k=>e[k])]), kL=JSON.stringify([e,lookMix]);
+  const okO=!stageOff && stage && stage.T===T && stage.kO===kO, okL=okO && stage.kL===kL && stage.lut===lutTex && stage.stk===stk;
+  stage={T,kO,kL,lut:lutTex,stk};
+  if (!okO){ lvlUsed.clear();
+  /* 1-2 scene-linear */
   drawTo(T.A,P.scene,u=>{ bindTex(0,srcTex); gl.uniform1i(u.uSrc,0); gl.uniform1i(u.uInXfer,srcXfer); gl.uniformMatrix3fv(u.uInMat,true,srcInMat()); gl.uniform4f(u.uCrop,cr.x,cr.y,cr.w,cr.h); setSceneUniforms(u,e,bypass.dev?DEV0:curDev(), bypass.dev?null:profileFor(items[cur],curDev())); });
   /* halation / bloom pyramid and edge-softness blur, from scene-linear */
-  const hp=halPhys(e,outW,outH);
-  let tH1=T.b2a, tH2=T.b4a, tB=T.b8a;
+  const hp=halPhys(e,outW,outH), eye=!hp && (e.hal>0||e.bloom>0); eyeTargets(eye);
+  let tH1=T.b2a||T.A, tH2=T.b4a||T.A, tB=T.b8a||T.A;
   if (hp && (e.hal>0||e.bloom>0)){ tH1=blurAt(hp.s1,"h1",e.halClip); tH2=blurAt(hp.s2,"h2"); tB=blurAt(hp.sb,"bl"); }
-  else if (!hp){
+  else if (eye){
     drawTo(T.b2a,P.bright,u=>{ bindTex(0,T.A.tex); gl.uniform1i(u.uTex,0); gl.uniform1f(u.uThr,Math.pow(e.halThr,2.2)); });
     const st=1+e.halR;
     blur2(T.b2a,T.b2b,1.2*st);
@@ -602,13 +616,15 @@ function render(){
     const gp=grainPhys(e,outW,outH); gl.uniform1f(u.uGPhys,gp?1:0);
     if (gp){ gl.uniform1f(u.uGrainSize,gp.cell); gl.uniform3fv(u.uGCurve,gp.curve); }
   });
+  lvlSweep(); restLater(); }
   /* 4-5 film look -> display (back into A) */
-  drawTo(T.A,P.look,u=>{ bindTex(0,T.B.tex); gl.uniform1i(u.uTex,0); setLookUniforms(u,e); });
+  if (!okL){ drawTo(T.A,P.look,u=>{ bindTex(0,T.B.tex); gl.uniform1i(u.uTex,0); setLookUniforms(u,e); }); T.A.mip=false; }
+  if (gradedOnly===true) return;
   /* 6 display / compare */
   /* On phones the canvas is screen-sized and samples mipmapped copies: a properly filtered shrink (grain averages
      as it would in a downscaled export, instead of aliasing into dark speckle) and sharp pinch zoom. Exports use the full-size path. */
   const mipOn=t=>{ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,t?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR); };
-  if (scr){ bindTex(0,T.A.tex); gl.generateMipmap(gl.TEXTURE_2D); mipOn(true); bindTex(5,srcTex); if (!srcMip && (srcXfer===0||hasFloat)){ gl.generateMipmap(gl.TEXTURE_2D); srcMip=true; } if (srcMip) mipOn(true); }
+  if (scr){ bindTex(0,T.A.tex); if (!T.A.mip){ gl.generateMipmap(gl.TEXTURE_2D); T.A.mip=true; } mipOn(true); bindTex(5,srcTex); if (!srcMip && (srcXfer===0||hasFloat)){ gl.generateMipmap(gl.TEXTURE_2D); srcMip=true; } if (srcMip) mipOn(true); }
   drawTo(off?finalTo:null,P.final,u=>{
     bindTex(0,T.A.tex); gl.uniform1i(u.uImg,0);
     bindTex(5,srcTex); gl.uniform1i(u.uSrc,5); gl.uniform4f(u.uCrop,cr.x,cr.y,cr.w,cr.h);

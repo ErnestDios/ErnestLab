@@ -39,7 +39,7 @@ function vidRefresh(){   /* new frame into the source texture (on its own unit: 
   if (!vidCur || !srcTex || srcItem!==vidCur) return; const el=vidCur.el; if (el.readyState<2) return;
   if (vidCur.dec){ vidDecFrame(vidCur); return; }
   if (vidCur.seq){ seqRefresh(vidCur); return; }   /* decoded clips upload asynchronously, then render */
-  bindTex(5,srcTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,el); srcMip=false;
+  bindTex(5,srcTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,el); srcMip=false; srcVer++;
 }
 function vidFrame(now,meta){
   if (!vidCur) return; vidRefresh(); grainFrame = meta&&meta.presentedFrames!=null ? meta.presentedFrames : (grainFrame+1); render(); vidUI();
@@ -102,7 +102,7 @@ async function exportVideoRun(it){
         if (vf){ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,vf); vf.close(); }
         else { const oc=new OffscreenCanvas(srcW,srcH), ox=oc.getContext("2d"); sample.draw(ox,0,0,srcW,srcH); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,oc); }
         }
-        srcMip=false; grainFrame=n++; renderClean=true; render(); renderClean=false; glCheck();
+        srcMip=false; srcVer++; grainFrame=n++; renderClean=true; render(); renderClean=false; glCheck();
         let out=canvas;
         if (canvasShort()){ if (!even) even=new OffscreenCanvas(OW,OH); framePut(even); out=even; }   /* v1.6.1: the canvas got a smaller buffer (phones) */
         else if (canvas.width!==OW||canvas.height!==OH){ if (!even){ even=new OffscreenCanvas(OW,OH); } even.getContext("2d").drawImage(canvas,0,0); out=even; }

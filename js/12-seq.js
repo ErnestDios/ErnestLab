@@ -102,7 +102,7 @@ function seqUpload(it,r){
   if (srcTex && srcTex._seq===it && srcW===w && srcH===h){
     bindTex(5,srcTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.pixelStorei(gl.UNPACK_ALIGNMENT,img?4:2);
     if (img) gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,r); else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.HALF_FLOAT,r.data);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT,4); srcMip=false;
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,4); srcMip=false; srcVer++;
   } else { if (img) uploadSource(r); else uploadSource({W:w,H:h,data:r.data},true); srcTex._seq=it; }
   srcItem=it;
 }
