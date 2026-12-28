@@ -74,3 +74,8 @@ tampered files, a browser without file links. The disk is the browser's private 
 answers faked, so try the real dialogs by hand in Chrome after changing them. New per-image state outside `it.dev` belongs in
 `sessRec` and `sessGive` (js/17-session.js) as well as in the undo history; new `it.dev` keys need a line in `cleanDev` unless they
 are in `DEV_PARAMS`. A change that older versions can't read raises `SESS_FORMAT`.
+
+**Masks (v2.0):** `python mask_check.py` checks the shader against the maths, a full mask against the global controls, the brush's
+incremental raster against a rebuild, crops, undo names, sessions and tampered files, a graphics reset, and drawing with a real
+mouse, keys and touch. `cache_check.py` includes random masks. An image without an active mask uses the old scene shader: its
+renders are byte-identical to v1.11.

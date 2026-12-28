@@ -14,7 +14,7 @@ function applyPhone(){
   if (!m) closeMore();
 }
 function setTab(t){
-  document.body.dataset.tab=t;
+  document.body.dataset.tab=t; if (t==="mask") $("masks").open=true; handles(); if (srcItem) schedule();   /* a selected mask's handles show on its tab only */
   document.querySelectorAll("#tabs button").forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); });
   $("rack").scrollTop=0; try{ localStorage.setItem("filmlab.tab",t); }catch(e){}
 }

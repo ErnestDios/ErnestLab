@@ -39,9 +39,13 @@ function histLabel(a,b){
   const its=histItems(a,b); if (its.length>1) return `Development on ${its.length} images`;
   const x=a.items.get(its[0]), y=b.items.get(its[0]); if (x.layer!==y.layer) return "EXR layer"; if (x.fps!==y.fps) return "Frame rate";
   const X=Object.assign({},DEV0,x.dev), Y=Object.assign({},DEV0,y.dev), d=Object.keys(Y).filter(k=>JSON.stringify(X[k])!==JSON.stringify(Y[k]));
-  if (d.includes("fmt")) return "Format"; if (d.some(k=>/^(profile|curve|curveName)$/.test(k)) && d.length<=3) return "Tone curve";
+  if (d.length===1 && d[0]==="masks") return maskStep(masksOf(X),masksOf(Y)); if (d.includes("fmt")) return "Format"; if (d.some(k=>/^(profile|curve|curveName)$/.test(k)) && d.length<=3) return "Tone curve";
   if (d.length===1 && DEV_NAMES[d[0]]) return DEV_NAMES[d[0]];
   return devActive(Y) ? "Development" : "Reset Development"; }
+function maskStep(a,b){
+  if (b.length>a.length) return "Add mask"; if (b.length<a.length) return "Delete mask"; const i=b.findIndex((m,k)=>JSON.stringify(m)!==JSON.stringify(a[k])), x=a[i], y=b[i]; if (!x||!y) return "Masks"; if (x.id!==y.id) return "Masks";
+  const ks=MASK_ADJ.filter(p=>x.adj[p[0]]!==y.adj[p[0]]); if (ks.length) return `${y.name} · ${ks.length===1?ks[0][1]:"correction"}`; if (x.on!==y.on) return `${y.name} ${y.on?"on":"off"}`; if (x.amt!==y.amt) return `${y.name} · Amount`; if (x.name!==y.name) return "Rename mask"; if (x.inv!==y.inv) return `${y.name} · Invert`;
+  if (y.sh.length!==x.sh.length) return `${y.name} · ${y.sh.length>x.sh.length?"add":"remove"} shape`; const s=y.sh.findIndex((q,k)=>JSON.stringify(q)!==JSON.stringify(x.sh[k])); return `${y.name} · ${s<0?"shape":y.sh[s].t==="brush"&&y.sh[s].st!==x.sh[s].st&&y.sh[s].op===x.sh[s].op?(y.sh[s].st[y.sh[s].st.length-1]||{}).er?"erase":"brush stroke":SHAPE_NAMES[y.sh[s].t].toLowerCase()}`; }
 const DEF_GROUP=Object.fromEntries(GROUPS.flatMap(g=>g.params.map(p=>[p[0],[g.title,p[1]]])));
 
 /* ---- recording ---- */

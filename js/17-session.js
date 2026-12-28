@@ -11,7 +11,7 @@
      what the browser wants before it lets a page read linked files again. Clear session empties the storage.
    · A .ernestlab file: a plain, uncompressed zip with session.json and the original files, so the images and videos can
      also be taken out with any zip tool. Files are streamed, never held in memory whole. */
-const SESS_FORMAT=1;
+const SESS_FORMAT=2;   /* 2 (v2.0): masks. A session without them is still written as 1, which v1.11 opens */
 const isSessionFile=f=>/\.ernestlab(\.zip)?$/i.test(f.name);
 let sessOn=false, sessMine=false, sessAsking=false,   /* sessMine: this tab holds the storage */
   sessWhy="", sessT=0, sessBusy=false, sessAgain=false, sessGen=0;
@@ -27,7 +27,7 @@ const sessReal=()=>items.filter(it=>!it.sample), sessTouched=()=>lutData!==null 
 /* ---- what is written ---- */
 function sessRec(it){ if (!it.sid) it.sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)); const fs=sessFiles(it);
   return {sid:it.sid, name:it.name, dev:Object.assign({},it.dev||DEV0), layer:it.layer??null, fps:it.seq?it.fps:0, seq:!!it.seq, files:fs.map(f=>({name:f.name,size:f.size,type:f.type,link:fileLink.get(f)||null}))}; }
-function sessState(){ const s=histSnap(); return {type:"session", format:SESS_FORMAT, app:"Ernest Lab", appVersion:APP_VERSION, saved:Date.now(), cur:items[cur]&&items[cur].sid||(sessWaiting.has(sessCur)?sessCur:null),
+function sessState(){ const s=histSnap(); return {type:"session", format:sessReal().some(it=>it.dev&&it.dev.masks)?2:1, app:"Ernest Lab", appVersion:APP_VERSION, saved:Date.now(), cur:items[cur]&&items[cur].sid||(sessWaiting.has(sessCur)?sessCur:null),
   look:{base:s.base, mix:s.mix, name:s.name, vals:Object.assign({},s.vals), grain:s.grain, off:s.off}, lut:lutData?{name:lut,size:lutSize}:null, items:sessReal().map(sessRec)}; }
 /* ---- what is read back: a file can come from anyone, so only known settings with sane values get in ---- */
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -35,7 +35,7 @@ function cleanLook(v){ const o=Object.assign({},DEF); if (v) for (const k in DEF
 function cleanDev(d){ const o=Object.assign({},DEV0); if (!d||typeof d!=="object") return o;
   for (const p of DEV_PARAMS) if (typeof d[p[0]]==="number" && isFinite(d[p[0]])) o[p[0]]=d[p[0]];
   if (FORMATS.some(f=>f[0]===d.fmt)) o.fmt=d.fmt; if (["auto","land","port"].includes(d.orient)) o.orient=d.orient; if ([EXR_CS,VCS,SCS].some(t=>own(t,d.inCS))) o.inCS=d.inCS; if (own(RAW_HL,d.rawHL)) o.rawHL=+d.rawHL;
-  const c=cleanPts(d.curve); if (d.profile==="flat") o.profile="flat"; else if (d.profile==="custom"&&c){ o.profile="custom"; o.curve=c; o.curveName=typeof d.curveName==="string"?d.curveName.slice(0,60):null; }
+  o.masks=cleanMasks(d.masks); const c=cleanPts(d.curve); if (d.profile==="flat") o.profile="flat"; else if (d.profile==="custom"&&c){ o.profile="custom"; o.curve=c; o.curveName=typeof d.curveName==="string"?d.curveName.slice(0,60):null; }
   return o; }
 
 /* ---- opening the files again ---- */

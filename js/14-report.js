@@ -7,7 +7,7 @@
 function reportInfo(){
   const it=items[cur], n=items.filter(x=>!x.sample).length, kinds=[...new Set(items.filter(x=>!x.sample).map(x=>x.video?"video":x.raw?"RAW":x.exr?"EXR":"image"))];
   const e=(typeof effective==="function")?effective():{};
-  const on=[]; if (e.bw>0) on.push("black & white"); if (curDev && devActive(curDev())) on.push("development"); if (lut) on.push("external LUT"); if (compare) on.push("before/after"); if (viewChan) on.push("channel view");
+  const on=[]; if (e.bw>0) on.push("black & white"); if (curDev && devActive(curDev())) on.push("development"); if (masksActive(curDev())) on.push("masks"); if (lut) on.push("external LUT"); if (compare) on.push("before/after"); if (viewChan) on.push("channel view");
   for (const g of ["hal","lens","grain"]) if (bypass[g]) on.push(g+" off");
   return [
     `- **Ernest Lab:** v${APP_VERSION} (${location.protocol==="file:"?"local file":location.host||"?"}${window.claude?", inside claude.ai":""}${(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone?", installed app":""})`,

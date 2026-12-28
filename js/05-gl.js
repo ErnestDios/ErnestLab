@@ -571,13 +571,14 @@ function render(gradedOnly){   /* gradedOnly: up to the graded picture in T.A, n
   const vk=outW+"x"+outH+":"+cur; if (vk!==viewKey){ viewKey=vk; vz=1; vcx=vcy=0.5; updZoomUI(); }
   ensureTargets(outW,outH);
   if (srcItem && (srcItem.video||srcItem.dpx)) srcXfer=srcSpaceOf(srcItem).xfer;   /* v1.2/1.3: a clip's or scan's transfer (0 = video as sRGB, as before) */
-  const dv=bypass.dev?null:curDev(), stk=e.stock&&stockFor(e.stock);
-  const kO=JSON.stringify([srcVer,srcXfer,srcInMat(),cr,grainFrame,dv,dv&&profileFor(items[cur],dv),Object.keys(e).filter(k=>!LOOK_ONLY.has(k)).map(k=>e[k])]), kL=JSON.stringify([e,lookMix]);
+  const dv=bypass.dev?null:curDev(), mk=masksActive(curDev()), dvk=dv&&(dv.masks?Object.assign({},dv,{masks:0}):dv), prof=dv&&profileFor(items[cur],dv), stk=e.stock&&stockFor(e.stock);
+  const kO=JSON.stringify([srcVer,srcXfer,srcInMat(),cr,grainFrame,dvk,prof,mk&&mk.map(refId),Object.keys(e).filter(k=>!LOOK_ONLY.has(k)).map(k=>e[k])]), kL=JSON.stringify([e,lookMix]);
   const okO=!stageOff && stage && stage.T===T && stage.kO===kO, okL=okO && stage.kL===kL && stage.lut===lutTex && stage.stk===stk;
   stage={T,kO,kL,lut:lutTex,stk};
+  const sceneU=u=>{ bindTex(0,srcTex); gl.uniform1i(u.uSrc,0); gl.uniform1i(u.uInXfer,srcXfer); gl.uniformMatrix3fv(u.uInMat,true,srcInMat()); gl.uniform4f(u.uCrop,cr.x,cr.y,cr.w,cr.h); setSceneUniforms(u,e,dv||DEV0,prof); };
   if (!okO){ lvlUsed.clear();
-  /* 1-2 scene-linear */
-  drawTo(T.A,P.scene,u=>{ bindTex(0,srcTex); gl.uniform1i(u.uSrc,0); gl.uniform1i(u.uInXfer,srcXfer); gl.uniformMatrix3fv(u.uInMat,true,srcInMat()); gl.uniform4f(u.uCrop,cr.x,cr.y,cr.w,cr.h); setSceneUniforms(u,e,bypass.dev?DEV0:curDev(), bypass.dev?null:profileFor(items[cur],curDev())); });
+  /* 1-2 scene-linear, with the masks in it if there are any (v2.0, js/05-masks.js) */
+  if (mk) drawMasked(T.A,sceneU,mk,cr); else drawTo(T.A,P.scene,sceneU);
   /* halation / bloom pyramid and edge-softness blur, from scene-linear */
   const hp=halPhys(e,outW,outH), eye=!hp && (e.hal>0||e.bloom>0); eyeTargets(eye);
   let tH1=T.b2a||T.A, tH2=T.b4a||T.A, tB=T.b8a||T.A;
@@ -632,6 +633,7 @@ function render(gradedOnly){   /* gradedOnly: up to the graded picture in T.A, n
     gl.uniform1f(u.uSplit, renderClean ? -1 : (compare?split:-1)); gl.uniform1i(u.uOrig, (!renderClean && showOrig)?1:0); gl.uniform1i(u.uChan, renderClean?0:viewChan);
   });
   if (scr){ bindTex(0,T.A.tex); mipOn(false); bindTex(5,srcTex); mipOn(false); }
+  if (!renderClean && typeof maskScreen==="function") maskScreen(cr,sceneU,JSON.stringify([srcVer,srcXfer,srcInMat(),cr,dvk,prof]),scr);   /* the selected mask and its handles */
 }
 /* ---- v1.6.1: exports that don't fit the page's canvas ----
    Browsers may give a WebGL canvas a smaller drawing buffer than asked for (phones cap canvas size: iOS about 16.7 MP),
@@ -688,5 +690,5 @@ canvas.addEventListener("webglcontextrestored",()=>{ clearTimeout(glLostT);
   yuvProg=null; yuvFB=null; rgbTmp=null; for (const k in yuvTex) delete yuvTex[k];
   for (const k in stockTexs){ delete stockTexs[k]; delete stockJobs[k]; }
   lutTex=lutData?makeLutTex(lutSize,lutData):null;
-  srcTex=null; srcItem=null; srcJob=null; srcReq++; stockSync();
+  srcTex=null; srcItem=null; srcJob=null; srcReq++; MG=null; stockSync();
   if (items[cur]) select(cur).then(()=>toast("The graphics are back.")); });

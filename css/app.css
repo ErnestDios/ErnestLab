@@ -236,12 +236,13 @@ body.m .addtile{height:46px;width:64px;font-size:11px;line-height:1.2}
 body.m #resizer{display:none}
 body.m #rack{border-left:0;border-top:1px solid var(--line);overscroll-behavior:contain}
 body.m:not([data-tab=dev]) #rack [data-tab=dev],
+body.m:not([data-tab=mask]) #rack [data-tab=mask],
 body.m:not([data-tab=look]) #rack [data-tab=look],
 body.m:not([data-tab=color]) #rack [data-tab=color],
 body.m:not([data-tab=fx]) #rack [data-tab=fx],
 body.m:not([data-tab=grain]) #rack [data-tab=grain],
 body.m:not([data-tab=export]) #rack [data-tab=export]{display:none}
-body.m #tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(6,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+body.m #tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(7,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{position:relative;background:none;border:0;color:var(--muted);font:500 12.5px/1 var(--font-body);letter-spacing:.03em;padding:0 2px;min-height:50px;cursor:pointer}
 #tabs button.on{color:var(--accent)}
 #tabs button.on::before{content:"";position:absolute;top:-1px;left:18%;right:18%;height:2px;background:var(--accent);border-radius:0 0 2px 2px}
@@ -308,3 +309,22 @@ body.m.land #tabs button{min-height:44px;font-size:12px}
 .mixslot{display:grid;gap:7px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;padding-top:4px;cursor:pointer}
 .ctl.gap{margin-top:6px}
+/* ---------- Masks (v2.0) ---------- */
+#maskSvg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#maskSvg.edit{pointer-events:auto;cursor:crosshair} #maskSvg.edit.paint{cursor:none}
+#maskSvg .ln{fill:none;stroke:#fff;stroke-width:1.4;paint-order:stroke;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)} #maskSvg .dash{stroke-dasharray:6 5} #maskSvg .mid,#maskSvg .thin{opacity:.55}
+#maskSvg .knob{fill:#fff;stroke:#14110e;stroke-width:1.6} #maskSvg .knob.mv{fill:var(--accent)} #maskSvg .knob.rot{fill:#14110e;stroke:#fff}
+#maskSvg .pin{pointer-events:auto;cursor:pointer} #maskSvg .pin circle{fill:#d8d0c4;stroke:#14110e;stroke-width:1.6} #maskSvg .pin .hit{fill:transparent;stroke:none}
+.mklbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.mkadd{display:flex;flex-wrap:wrap;gap:6px}.mkadd .btn{flex:1 1 auto;padding:6px 9px;font-size:12.5px}
+#mkList,#mkShapes,#mkEdit,#mkParams,#mkBrush,#mkAdj{display:grid;gap:6px} #mkEdit{border-top:1px solid var(--line);padding-top:10px;margin-top:4px} #mkEdit[hidden],#mkBrush[hidden]{display:none}
+.mkrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:0 4px 0 8px;background:#221f1c} .mkrow.sel{border-color:var(--accent)} .mkrow.off .mkname{opacity:.45}
+.mkrow select{width:auto;flex:0 0 auto;padding:4px 6px;font-size:12px;border:0;background:#2d2822} .mkrow select:disabled{opacity:.6}
+.mkname{flex:1;min-width:0;background:none;border:0;color:var(--ink);text-align:left;padding:7px 0;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .mkname b{font-weight:600} .mkname span{color:var(--muted);font-size:12px;margin-left:8px}
+.mkeye{flex:0 0 auto;width:26px;height:15px;border-radius:9px;border:1px solid var(--line);background:#14110e;position:relative;cursor:pointer;padding:0} .mkeye::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:var(--muted)} .mkeye[aria-checked=true]{background:#5a3f1e;border-color:var(--accent)} .mkeye[aria-checked=true]::after{left:13px;background:var(--accent)}
+.mkx{flex:0 0 auto;background:none;border:0;color:var(--muted);padding:7px 8px;cursor:pointer} .mkx:hover{color:var(--ink)}
+.mkchk{gap:18px} details.develop .mknote{padding:2px 0 4px}
+#mkPickBtn.on{border-color:var(--accent);color:var(--accent)}
+details.bypassed #mkEdit{opacity:.5}
+body.m .mkname{padding:12px 0;font-size:14px} body.m .mkx{padding:12px} body.m .mkeye{width:34px;height:20px} body.m .mkeye::after{width:14px;height:14px} body.m .mkeye[aria-checked=true]::after{left:16px} body.m .mkadd .btn{min-height:42px}
+body.m #tabs button{letter-spacing:0}

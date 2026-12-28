@@ -137,7 +137,7 @@ async function exportManyRun(list,choice,label,zipName){
       }
     }
     if (!done) throw new ExportError(`Nothing was exported: ${unread.join(", ")} couldn't be read.`);
-    const lj=lookJSON(); const dv={}; for (const it of list) if (it.dev && devActive(it.dev)) dv[it.name]=it.dev;
+    const lj=lookJSON(); const dv={}; for (const it of list) if (it.dev && (devActive(it.dev)||it.dev.masks)) dv[it.name]=it.dev;
     if (Object.keys(dv).length) lj.development=dv;
     await sink.put("look.json",new TextEncoder().encode(JSON.stringify(lj,null,2)));
     T.textContent= sink.kind==="zip" ? "Zipping…" : "Finishing…"; await sink.done();

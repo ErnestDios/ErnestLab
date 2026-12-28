@@ -75,6 +75,14 @@ Move the grade from display-referred sRGB to a scene-linear working space. 8-bit
 - [x] Memory: decoder worker per file (memory returned), only the current RAW held (re-developed when revisited), half-size decode above the GPU's max texture size
 - [ ] Test on real phones (decode time, memory) and more cameras (CR3, RAF X-Trans, NEF, iPhone ProRAW)
 
+## v2.0 Masks ✅
+- [x] Local corrections per image, in scene light before the lens and the grain: linear, radial, brush, luminance range, colour range; add / subtract / intersect, invert, amount; up to 8 masks, 24 shapes, 8 brushes per image
+- [x] Drawn and edited on the picture with mouse, pen or fingers; overlay in red or black and white; pickers for colour and tone
+- [x] Undo, sessions and `.ernestlab` files (format 2) include them; strokes are kept as paths
+- [x] One pass, only when an image has an active mask; without one, the same bytes as v1.11
+- [ ] v2.1: automatic subject and sky (a model shipped with the app: size, licence and speed to be checked)
+- [ ] Ideas: a brush that stops at edges, masks that move on video
+
 ## v1.11 Sessions ✅
 - [x] The session (Development, EXR layer, frame rate, look, LUT, and links to the files) is remembered in the browser; nothing is copied. Coming back it asks: go on, or start clean. Clear session forgets it. One tab at a time
 - [x] Links need the File System Access API (Chrome / Edge on a computer); elsewhere the settings wait for the same files to be added again

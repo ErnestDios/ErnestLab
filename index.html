@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ernest Lab</title>
-<link rel="stylesheet" href="css/fonts.css?v=1.11.0">
-<link rel="stylesheet" href="css/app.css?v=1.11.0">
+<link rel="stylesheet" href="css/fonts.css?v=2.0.0">
+<link rel="stylesheet" href="css/app.css?v=2.0.0">
 </head>
 <body>
 <header>
@@ -35,6 +35,7 @@
 <main id="view" class="fit">
   <canvas id="gl" width="16" height="9"></canvas>
   <div id="drop">Drop images (or a look .json) to add them</div>
+  <svg id="maskSvg" aria-hidden="true" style="display:none"></svg>
   <div class="badge" id="badge">Film</div>
   <button class="zchip" id="zoomChip" hidden title="Back to the whole image"></button>
   <div class="fsbar" id="fsBar"><button class="ibtn" id="fsCompare" aria-label="Before / after" title="Before / after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 3v18"/><path d="M12 5h6.5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H12z" fill="currentColor" stroke="none" opacity=".35"/></svg></button><button class="ibtn" id="fsExit" aria-label="Leave full screen" title="Leave full screen (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
@@ -77,6 +78,31 @@
     </div>
     <div class="row devrow"><button class="btn" id="btnDevReset">Reset</button><button class="btn" id="btnDevAll" title="Copy this image's development to every still in the strip">Apply to all stills</button></div>
     <div class="note">Prepares the photo before the film stock. The format crops the frame before the lens, so vignette, edge softness and aberration follow the new frame, as if shot natively on that format. Push in scales into it (on any format, Original too) and Reframe moves it; the export keeps the real pixels of that crop. Tones are adjusted in linear light, in stops around mid grey, without shifting colour. Each still keeps its own development; changing the film look doesn't touch it.</div>
+  </details>
+  <details class="develop" id="masks" data-tab="mask">
+    <summary><span class="tick" id="tick-masks"></span>Masks <span class="meta">per image</span></summary>
+    <div class="ctrls">
+      <div class="mklbl">New mask</div>
+      <div class="mkadd" id="mkAdd"></div>
+      <div id="mkList"></div>
+      <div class="note mknote" id="mkEmpty">Correct a part of the picture: a sky, a face, one colour. Corrections happen in scene light, before the lens and the grain, so halation and grain follow them.</div>
+      <div id="mkEdit" hidden>
+        <div class="mklbl">Shapes</div>
+        <div id="mkShapes"></div>
+        <select id="mkCombine" aria-label="Combine with another shape"><option value="">Add, subtract or intersect…</option></select>
+        <div id="mkParams"></div>
+        <div id="mkBrush" hidden><div class="seg"><button id="mkPaint">Paint</button><button id="mkErase">Erase</button></div></div>
+        <button class="btn" id="mkPickBtn" hidden></button>
+        <div class="row mkchk"><label class="chk"><input type="checkbox" id="mkShInv"> Invert shape</label><label class="chk"><input type="checkbox" id="mkInv"> Invert mask</label></div>
+        <div class="mklbl">Show mask</div>
+        <div class="seg" id="mkView" role="group" aria-label="Show mask"><button data-v="auto" title="While you shape it, and until it has a correction">Auto</button><button data-v="red" title="Red over the picture (O)">Red</button><button data-v="bw" title="White is selected, black is not">B&amp;W</button><button data-v="off">Off</button></div>
+        <div class="mklbl">Correction</div>
+        <div id="mkAdj"></div>
+        <div class="row"><button class="btn" id="mkZero">Reset correction</button><span class="spacer"></span><button class="btn primary" id="mkDone">Done</button></div>
+        <div class="row"><input type="text" id="mkName" aria-label="Mask name" maxlength="40"><button class="btn" id="mkDup">Duplicate</button><button class="btn" id="mkDel">Delete</button></div>
+      </div>
+      <button class="btn" id="mkAll" hidden>Copy masks to all images</button>
+    </div>
   </details>
   <div class="presetbar" data-tab="look">
     <label for="preset">Film stock</label>
@@ -141,7 +167,7 @@
   </div>
 </aside>
 <nav id="tabs" role="tablist" aria-label="Controls">
-  <button role="tab" data-t="dev">Develop</button><button role="tab" data-t="look">Look</button><button role="tab" data-t="color">Colour</button><button role="tab" data-t="fx">Effects</button><button role="tab" data-t="grain">Grain</button><button role="tab" data-t="export">Export</button>
+  <button role="tab" data-t="dev">Develop</button><button role="tab" data-t="mask">Masks</button><button role="tab" data-t="look">Look</button><button role="tab" data-t="color">Colour</button><button role="tab" data-t="fx">Effects</button><button role="tab" data-t="grain">Grain</button><button role="tab" data-t="export">Export</button>
 </nav>
 <div id="moreMenu" role="dialog" aria-label="More">
   <div class="card">
@@ -239,6 +265,7 @@
     <ul>
       <li><b>Click the image</b> to flip original / film; <b>hold Space</b> to peek at the original.</li>
       <li><b>Before / after</b> splits the view; drag on the image to move the split.</li>
+      <li><b>Masks</b> correct a part of one image: linear and radial gradients, a brush, a range of tones or of colours, added, subtracted or intersected. Choose one and draw on the picture; the points move it. The correction acts on the light of the scene, before the lens and the grain. While a mask is selected, two fingers or the wheel zoom, and <b>Done</b> gives the picture its clicks back.</li>
       <li><b>R G B L</b> show one channel in greyscale (L = luminance); press it again for colour.</li>
       <li>The <b>switch on each section</b> turns it off, to see exactly what it does. Off is also off in exports.</li>
       <li>Every section has a <b>?</b>: what it is on real film, what you'll see, and one thing to try.</li>
@@ -285,6 +312,7 @@
       <span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>Z</kbd></span><span>undo the last change to the look or Development; with <kbd>Shift</kbd>, redo</span>
       <span><kbd>Space</kbd></span><span>hold to see the original</span>
       <span><kbd>R</kbd> <kbd>G</kbd> <kbd>B</kbd> <kbd>L</kbd></span><span>view a channel (again for colour)</span>
+      <span><kbd>[</kbd> <kbd>]</kbd> <kbd>Alt</kbd> <kbd>O</kbd></span><span>in a mask: brush size, erase, show or hide the mask</span>
       <span><kbd>F</kbd></span><span>full screen: only the image (pinch or scroll to zoom, drag to pan)</span>
       <span><kbd>Esc</kbd></span><span>back to colour, close a dialog, leave full screen</span>
       <span><kbd>?</kbd></span><span>this guide</span>
@@ -330,32 +358,34 @@
   </div>
 </div>
 
-<script src="js/00-config.js?v=1.11.0"></script>
-<script src="js/01-development.js?v=1.11.0"></script>
-<script src="js/02-profiles.js?v=1.11.0"></script>
-<script src="js/03-measured.js?v=1.11.0"></script>
-<script src="js/03-stocks.js?v=1.11.0"></script>
-<script src="js/03-params.js?v=1.11.0"></script>
-<script src="js/04-panel.js?v=1.11.0"></script>
-<script src="js/04-colour.js?v=1.11.0"></script>
-<script src="js/05-gl.js?v=1.11.0"></script>
-<script src="js/06-images.js?v=1.11.0"></script>
-<script src="js/07-raw.js?v=1.11.0"></script>
-<script src="js/07-exr.js?v=1.11.0"></script>
-<script src="js/07-dpx.js?v=1.11.0"></script>
-<script src="js/08-encode.js?v=1.11.0"></script>
-<script src="js/08-output.js?v=1.11.0"></script>
-<script src="js/08-formats.js?v=1.11.0"></script>
-<script src="js/09-view.js?v=1.11.0"></script>
-<script src="js/10-boot.js?v=1.11.0"></script>
-<script src="js/11-curve-editor.js?v=1.11.0"></script>
-<script src="js/12-video.js?v=1.11.0"></script>
-<script src="js/12-vdec.js?v=1.11.0"></script>
-<script src="js/12-seq.js?v=1.11.0"></script>
-<script src="js/13-help.js?v=1.11.0"></script>
-<script src="js/14-report.js?v=1.11.0"></script>
-<script src="js/15-phone.js?v=1.11.0"></script>
-<script src="js/16-history.js?v=1.11.0"></script>
-<script src="js/17-session.js?v=1.11.0"></script>
+<script src="js/00-config.js?v=2.0.0"></script>
+<script src="js/01-development.js?v=2.0.0"></script>
+<script src="js/02-profiles.js?v=2.0.0"></script>
+<script src="js/03-measured.js?v=2.0.0"></script>
+<script src="js/03-stocks.js?v=2.0.0"></script>
+<script src="js/03-params.js?v=2.0.0"></script>
+<script src="js/04-panel.js?v=2.0.0"></script>
+<script src="js/04-colour.js?v=2.0.0"></script>
+<script src="js/05-gl.js?v=2.0.0"></script>
+<script src="js/05-masks.js?v=2.0.0"></script>
+<script src="js/06-images.js?v=2.0.0"></script>
+<script src="js/07-raw.js?v=2.0.0"></script>
+<script src="js/07-exr.js?v=2.0.0"></script>
+<script src="js/07-dpx.js?v=2.0.0"></script>
+<script src="js/08-encode.js?v=2.0.0"></script>
+<script src="js/08-output.js?v=2.0.0"></script>
+<script src="js/08-formats.js?v=2.0.0"></script>
+<script src="js/09-view.js?v=2.0.0"></script>
+<script src="js/10-boot.js?v=2.0.0"></script>
+<script src="js/11-curve-editor.js?v=2.0.0"></script>
+<script src="js/12-video.js?v=2.0.0"></script>
+<script src="js/12-vdec.js?v=2.0.0"></script>
+<script src="js/12-seq.js?v=2.0.0"></script>
+<script src="js/13-help.js?v=2.0.0"></script>
+<script src="js/14-report.js?v=2.0.0"></script>
+<script src="js/14-masks.js?v=2.0.0"></script>
+<script src="js/15-phone.js?v=2.0.0"></script>
+<script src="js/16-history.js?v=2.0.0"></script>
+<script src="js/17-session.js?v=2.0.0"></script>
 </body>
 </html>
